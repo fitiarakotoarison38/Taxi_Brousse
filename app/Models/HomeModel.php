@@ -6,6 +6,6 @@ class HomeModel
 {
     public function getWelcomeMessage(): string
     {
-        return 'Votre application Flight PHP fonctionne.';
+        return 'Hello, World!';
     }
 }
