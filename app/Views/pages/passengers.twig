@@ -1,0 +1,12 @@
+{% extends "layouts/main.twig" %}
+{% block content %}
+<h1>Passagers</h1>
+{% if passengers %}
+    <table>
+        <thead><tr><th>Nom</th><th>Téléphone</th></tr></thead>
+        <tbody>{% for passenger in passengers %}<tr><td>{{ passenger.nom }}</td><td>{{ passenger.telephone ?: 'Non renseigné' }}</td></tr>{% endfor %}</tbody>
+    </table>
+{% else %}
+    <div class="empty"><strong>Aucun passager enregistré.</strong><br>Ajoutez un premier client pour pouvoir enregistrer une réservation.</div>
+{% endif %}
+{% endblock %}

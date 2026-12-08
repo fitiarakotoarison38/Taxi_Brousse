@@ -41,6 +41,18 @@ CREATE TABLE IF NOT EXISTS passagers (
     telephone TEXT
 );
 
+-- Comptes du personnel. Le rôle est contrôlé par le serveur : il ne provient
+-- jamais d'un formulaire d'inscription ou de profil.
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'utilisateur'
+        CHECK (role IN ('utilisateur', 'gestionnaire', 'administrateur')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS reservations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     trajet_id INTEGER NOT NULL REFERENCES trajets(id) ON DELETE RESTRICT,
@@ -67,3 +79,10 @@ CREATE TABLE IF NOT EXISTS paiements (
 CREATE INDEX IF NOT EXISTS idx_trajets_date_depart ON trajets(date_depart);
 CREATE INDEX IF NOT EXISTS idx_reservations_passager_id ON reservations(passager_id);
 CREATE INDEX IF NOT EXISTS idx_paiements_reservation_id ON paiements(reservation_id);
+
+-- Compte de démonstration : admin@taxibrousse.test / Admin123!
+INSERT OR IGNORE INTO users (id, nom, email, password_hash, role) VALUES
+    (1, 'Administrateur', 'admin@taxibrousse.test', '$2y$10$eV5lGIfDEMXnEqDhGInRT.9AsDVpeC1WZUmRo8XyzASwcwCdgQYau', 'administrateur');
+INSERT OR IGNORE INTO passagers (id, nom, telephone) VALUES
+    (1, 'Rakoto Jean', '034 00 000 00'),
+    (2, 'Rasoa Marie', '032 00 000 00');

@@ -1,7 +1,13 @@
 {% extends "layouts/main.twig" %}
 
 {% block content %}
-    <h1>{{ message }}</h1>
-    <p>Le routage, le contrôleur, le modèle et la vue sont prêts.</p>
-    <p>Modifiez les routes dans <code>routes/web.php</code>, puis ajoutez vos classes dans <code>app/</code>.</p>
+    <section class="card">
+        <h1>Gestion Taxi Brousse</h1>
+        <p>Gérez les passagers et les réservations de votre agence depuis une interface simple et sécurisée.</p>
+        {% if currentUser %}
+            <a class="button" href="/passagers">Consulter les passagers</a>
+        {% else %}
+            <a class="button" href="/connexion">Se connecter</a>
+        {% endif %}
+    </section>
 {% endblock %}
