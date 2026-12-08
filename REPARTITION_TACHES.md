@@ -147,6 +147,7 @@ Les deux membres participent à la recherche, à la conception et à la
 démonstration. Chacun relit les réponses de l’autre et sait en expliquer les
 choix.
 
+
 ## Décisions ouvertes à consigner
 
 - Un compte peut-il être créé par n’importe qui, ou uniquement par un
