@@ -2,6 +2,8 @@
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
+App\Database\Database::getConnection();
+
 $viewsPath = dirname(__DIR__) . '/app/Views';
 Flight::set('flight.views.path', $viewsPath);
 
