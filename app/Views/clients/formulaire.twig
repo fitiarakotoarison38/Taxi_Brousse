@@ -1,0 +1,47 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}{{ titre }} — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <p><a href="/clients">← Retour à la liste des clients</a></p>
+    <h1>{{ titre }}</h1>
+
+    {% if erreurs %}
+        <div class="message message-erreur" role="alert">
+            <p>Le formulaire contient des erreurs :</p>
+            <ul>
+                {% for erreur in erreurs %}
+                    <li>{{ erreur }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <form class="formulaire" action="{{ action }}" method="post">
+        <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+
+        <label for="nom">Nom du client <span aria-hidden="true">*</span></label>
+        <input
+            id="nom"
+            name="nom"
+            type="text"
+            value="{{ client.nom }}"
+            autocomplete="name"
+            required
+        >
+
+        <label for="telephone">Numéro de téléphone</label>
+        <input
+            id="telephone"
+            name="telephone"
+            type="tel"
+            value="{{ client.telephone }}"
+            autocomplete="tel"
+        >
+
+        <div class="actions">
+            <button class="button" type="submit">Enregistrer</button>
+            <a href="/clients">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

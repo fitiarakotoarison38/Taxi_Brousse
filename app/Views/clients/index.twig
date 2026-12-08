@@ -1,0 +1,45 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}Clients — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <h1>Clients</h1>
+            <p>Consultez et gérez les clients enregistrés.</p>
+        </div>
+        <a class="button" href="/clients/nouveau">Ajouter un client</a>
+    </div>
+
+    {% if flash %}
+        <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
+    {% endif %}
+
+    {% if clients %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Nom</th>
+                        <th scope="col">Téléphone</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for client in clients %}
+                        <tr>
+                            <td>{{ client.nom }}</td>
+                            <td>{{ client.telephone|default('Non renseigné') }}</td>
+                            <td class="actions">
+                                <a href="/clients/{{ client.id }}">Voir</a>
+                                <a href="/clients/{{ client.id }}/modifier">Modifier</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-state">Aucun client n’est enregistré pour le moment.</p>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}{{ client.nom }} — Clients{% endblock %}
+
+{% block content %}
+    <p><a href="/clients">← Retour à la liste des clients</a></p>
+
+    {% if flash %}
+        <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
+    {% endif %}
+
+    <h1>{{ client.nom }}</h1>
+    <dl class="details">
+        <dt>Numéro de téléphone</dt>
+        <dd>{{ client.telephone|default('Non renseigné') }}</dd>
+    </dl>
+
+    <div class="actions">
+        <a class="button" href="/clients/{{ client.id }}/modifier">Modifier</a>
+        <form
+            action="/clients/{{ client.id }}/supprimer"
+            method="post"
+            onsubmit="return confirm('Voulez-vous vraiment supprimer ce client ?');"
+        >
+            <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+            <button class="button button-danger" type="submit">Supprimer</button>
+        </form>
+    </div>
+{% endblock %}
