@@ -1,0 +1,43 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}{{ titre }} — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <p><a href="/lignes">← Retour aux lignes</a></p>
+    <h1>{{ titre }}</h1>
+
+    {% if erreurs %}
+        <div class="message message-erreur" role="alert">
+            <ul>
+                {% for erreur in erreurs %}
+                    <li>{{ erreur }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <form class="formulaire" action="{{ action }}" method="post">
+        <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+
+        <label for="nom_gare_depart">Gare de départ</label>
+        <input id="nom_gare_depart" name="nom_gare_depart" type="text" required
+            value="{{ ligne.nom_gare_depart|default('') }}">
+
+        <label for="ville_depart">Ville de départ</label>
+        <input id="ville_depart" name="ville_depart" type="text" required
+            value="{{ ligne.ville_depart|default('') }}">
+
+        <label for="nom_gare_arrivee">Gare d’arrivée</label>
+        <input id="nom_gare_arrivee" name="nom_gare_arrivee" type="text" required
+            value="{{ ligne.nom_gare_arrivee|default('') }}">
+
+        <label for="ville_arrivee">Ville d’arrivée</label>
+        <input id="ville_arrivee" name="ville_arrivee" type="text" required
+            value="{{ ligne.ville_arrivee|default('') }}">
+
+        <div class="actions">
+            <button class="button" type="submit">Enregistrer</button>
+            <a href="/lignes">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

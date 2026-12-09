@@ -49,7 +49,7 @@ clients, avec ses pages et ses tests.
 
 - [ ] Concevoir les entités correspondant aux lignes, trajets, commandes et
   lignes de commande.
-- [ ] Réaliser les pages et la logique de gestion des lignes et des trajets.
+- [x] Réaliser les pages et la logique de gestion des lignes et des trajets.
 - [ ] Réaliser la consultation des trajets et la création, la modification et
   l’annulation des commandes ou réservations.
 - [ ] Ajouter à ses listes la recherche, le tri, les filtres et la pagination.

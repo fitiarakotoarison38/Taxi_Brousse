@@ -24,11 +24,13 @@ class ModeleTrajet
                 gare_depart.nom AS nom_gare_depart,
                 gare_depart.ville AS ville_depart,
                 gare_arrivee.nom AS nom_gare_arrivee,
-                gare_arrivee.ville AS ville_arrivee
+                gare_arrivee.ville AS ville_arrivee,
+                vehicules.immatriculation
             FROM trajets
             INNER JOIN lignes ON lignes.id = trajets.ligne_id
             INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
             INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
+            INNER JOIN vehicules ON vehicules.id = trajets.vehicule_id
             ORDER BY trajets.date_depart, trajets.id'
         );
 
@@ -40,6 +42,9 @@ class ModeleTrajet
         $requete = $this->connexion->prepare(
             'SELECT
                 trajets.id,
+                trajets.ligne_id,
+                trajets.vehicule_id,
+                trajets.chauffeur_id,
                 trajets.date_depart,
                 trajets.statut,
                 gare_depart.nom AS nom_gare_depart,
@@ -61,5 +66,100 @@ class ModeleTrajet
         $trajet = $requete->fetch();
 
         return $trajet === false ? null : $trajet;
+    }
+
+    public function obtenirReferences(): array
+    {
+        return [
+            'lignes' => $this->connexion->query(
+                'SELECT
+                    lignes.id,
+                    gare_depart.nom AS nom_gare_depart,
+                    gare_depart.ville AS ville_depart,
+                    gare_arrivee.nom AS nom_gare_arrivee,
+                    gare_arrivee.ville AS ville_arrivee
+                FROM lignes
+                INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
+                INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
+                ORDER BY gare_depart.ville COLLATE NOCASE,
+                    gare_arrivee.ville COLLATE NOCASE,
+                    lignes.id'
+            )->fetchAll(),
+            'vehicules' => $this->connexion->query(
+                'SELECT id, immatriculation, capacite
+                FROM vehicules
+                ORDER BY immatriculation COLLATE NOCASE, id'
+            )->fetchAll(),
+            'chauffeurs' => $this->connexion->query(
+                'SELECT id, nom
+                FROM chauffeurs
+                ORDER BY nom COLLATE NOCASE, id'
+            )->fetchAll(),
+        ];
+    }
+
+    public function creer(int $ligneId, int $vehiculeId, int $chauffeurId, string $dateDepart, string $statut): int
+    {
+        $requete = $this->connexion->prepare(
+            'INSERT INTO trajets (ligne_id, vehicule_id, chauffeur_id, date_depart, statut)
+            VALUES (:ligne_id, :vehicule_id, :chauffeur_id, :date_depart, :statut)'
+        );
+        $requete->execute([
+            'ligne_id' => $ligneId,
+            'vehicule_id' => $vehiculeId,
+            'chauffeur_id' => $chauffeurId,
+            'date_depart' => $dateDepart,
+            'statut' => $statut,
+        ]);
+
+        return (int) $this->connexion->lastInsertId();
+    }
+
+    public function modifier(
+        int $id,
+        int $ligneId,
+        int $vehiculeId,
+        int $chauffeurId,
+        string $dateDepart,
+        string $statut
+    ): void {
+        $requete = $this->connexion->prepare(
+            'UPDATE trajets
+            SET ligne_id = :ligne_id,
+                vehicule_id = :vehicule_id,
+                chauffeur_id = :chauffeur_id,
+                date_depart = :date_depart,
+                statut = :statut
+            WHERE id = :id'
+        );
+        $requete->execute([
+            'id' => $id,
+            'ligne_id' => $ligneId,
+            'vehicule_id' => $vehiculeId,
+            'chauffeur_id' => $chauffeurId,
+            'date_depart' => $dateDepart,
+            'statut' => $statut,
+        ]);
+    }
+
+    public function supprimer(int $id): bool
+    {
+        $requete = $this->connexion->prepare(
+            'DELETE FROM trajets
+            WHERE id = :id
+                AND NOT EXISTS (
+                    SELECT 1 FROM commandes WHERE trajet_id = :id_commande
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM reservations WHERE trajet_id = :id_reservation
+                )'
+        );
+        $requete->execute([
+            'id' => $id,
+            'id_commande' => $id,
+            'id_reservation' => $id,
+        ]);
+
+        return $requete->rowCount() === 1;
     }
 }

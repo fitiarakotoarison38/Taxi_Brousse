@@ -3,8 +3,17 @@
 {% block title %}Trajets — Taxi Brousse{% endblock %}
 
 {% block content %}
-    <h1>Trajets</h1>
-    <p>Consultez les trajets programmés et leurs informations.</p>
+    <div class="page-heading">
+        <div>
+            <h1>Trajets</h1>
+            <p>Consultez et gérez les départs programmés.</p>
+        </div>
+        <a class="button" href="/trajets/nouveau">Ajouter un trajet</a>
+    </div>
+
+    {% if flash %}
+        <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
+    {% endif %}
 
     {% if trajets %}
         <div class="table-wrap">
@@ -14,8 +23,9 @@
                         <th scope="col">Départ</th>
                         <th scope="col">Arrivée</th>
                         <th scope="col">Date de départ</th>
+                        <th scope="col">Véhicule</th>
                         <th scope="col">État</th>
-                        <th scope="col">Détails</th>
+                        <th scope="col">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -24,6 +34,7 @@
                             <td>{{ trajet.nom_gare_depart }} — {{ trajet.ville_depart }}</td>
                             <td>{{ trajet.nom_gare_arrivee }} — {{ trajet.ville_arrivee }}</td>
                             <td>{{ trajet.date_depart|date('d/m/Y H:i') }}</td>
+                            <td>{{ trajet.immatriculation }}</td>
                             <td>
                                 {% if trajet.statut == 'planifie' %}Planifié
                                 {% elseif trajet.statut == 'en_cours' %}En cours
@@ -39,6 +50,9 @@
             </table>
         </div>
     {% else %}
-        <p class="empty-state">Aucun trajet n’est disponible pour le moment.</p>
+        <p class="empty-state">
+            Aucun trajet n’est enregistré. Vérifiez qu’une ligne, un véhicule et
+            un chauffeur existent avant d’en créer un.
+        </p>
     {% endif %}
 {% endblock %}

@@ -2,9 +2,22 @@
 
 use App\Controllers\HomeController;
 use App\Controllers\ControleurClients;
+use App\Controllers\ControleurLignes;
 use App\Controllers\ControleurTrajets;
 
 Flight::route('GET /', [HomeController::class, 'index']);
+Flight::route('GET /lignes', [ControleurLignes::class, 'liste']);
+Flight::route('GET /lignes/nouveau', [ControleurLignes::class, 'nouveau']);
+Flight::route('POST /lignes/nouveau', [ControleurLignes::class, 'creer']);
+Flight::route('GET /lignes/@id/modifier', [ControleurLignes::class, 'formulaireModification']);
+Flight::route('POST /lignes/@id/modifier', [ControleurLignes::class, 'modifier']);
+Flight::route('POST /lignes/@id/supprimer', [ControleurLignes::class, 'supprimer']);
+Flight::route('GET /lignes/@id', [ControleurLignes::class, 'detail']);
+Flight::route('GET /trajets/nouveau', [ControleurTrajets::class, 'nouveau']);
+Flight::route('POST /trajets/nouveau', [ControleurTrajets::class, 'creer']);
+Flight::route('GET /trajets/@id/modifier', [ControleurTrajets::class, 'formulaireModification']);
+Flight::route('POST /trajets/@id/modifier', [ControleurTrajets::class, 'modifier']);
+Flight::route('POST /trajets/@id/supprimer', [ControleurTrajets::class, 'supprimer']);
 Flight::route('GET /trajets', [ControleurTrajets::class, 'liste']);
 Flight::route('GET /trajets/@id', [ControleurTrajets::class, 'detail']);
 Flight::route('GET /clients', [ControleurClients::class, 'liste']);

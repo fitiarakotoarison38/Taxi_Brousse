@@ -29,12 +29,16 @@ Ouvrez ensuite http://127.0.0.1:8000. Le serveur de développement sert le dossi
 - `app/Database/` : connexion SQLite
 - `database/schema.sql` : tables SQLite `gares`, `lignes`, `vehicules`, `chauffeurs`, `trajets`, `passagers`, `commandes`, `reservations` et `paiements`
 
-## Consultation des trajets
+## Gestion des lignes et des trajets
 
-Ouvrez http://127.0.0.1:8000/trajets pour consulter les trajets enregistrés et
-leurs détails. Si aucun trajet n’est enregistré, la page présente un état vide.
-Les URL inconnues et les identifiants de trajet inexistants affichent une page
-404.
+Ouvrez http://127.0.0.1:8000/lignes pour créer, consulter, modifier et supprimer
+les lignes. La saisie d’une ligne crée ses gares si elles n’existent pas encore.
+Une ligne utilisée par un trajet ne peut pas être modifiée ou supprimée.
+
+Ouvrez http://127.0.0.1:8000/trajets pour gérer les trajets. Chaque trajet
+nécessite une ligne, un véhicule et un chauffeur existants. Un trajet ayant des
+commandes ou des réservations ne peut pas être supprimé. Les URL inconnues et
+les identifiants inexistants affichent une page 404.
 
 ## Données de test SQLite
 
@@ -42,7 +46,8 @@ Démarrez l’application une première fois pour créer les tables, puis ouvrez
 `database/taxi_brousse.sqlite` dans DBeaver et exécutez le script
 `database/test_data.sql`. Il ajoute trois trajets, quatre commandes et sept
 places réservées avec leurs acheteurs et passagers. Le script peut être relancé
-sans dupliquer ces données de test.
+sans dupliquer ces données de test. Il fournit aussi les véhicules et chauffeurs
+nécessaires pour créer des trajets.
 
 ## Gestion des clients
 

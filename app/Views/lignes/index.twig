@@ -1,0 +1,42 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}Lignes — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <h1>Lignes</h1>
+            <p>Gérez les itinéraires entre les gares.</p>
+        </div>
+        <a class="button" href="/lignes/nouveau">Ajouter une ligne</a>
+    </div>
+
+    {% if flash %}
+        <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
+    {% endif %}
+
+    {% if lignes %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Départ</th>
+                        <th scope="col">Arrivée</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ligne in lignes %}
+                        <tr>
+                            <td>{{ ligne.nom_gare_depart }} — {{ ligne.ville_depart }}</td>
+                            <td>{{ ligne.nom_gare_arrivee }} — {{ ligne.ville_arrivee }}</td>
+                            <td><a href="/lignes/{{ ligne.id }}">Voir</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-state">Aucune ligne n’est enregistrée pour le moment.</p>
+    {% endif %}
+{% endblock %}

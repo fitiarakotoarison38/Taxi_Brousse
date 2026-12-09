@@ -1,0 +1,286 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Models\ModeleLigne;
+
+class ControleurLignes
+{
+    private ModeleLigne $modele;
+
+    public function __construct()
+    {
+        $this->modele = new ModeleLigne();
+    }
+
+    public function liste(): void
+    {
+        \Flight::render('lignes/index.twig', [
+            'title' => 'Lignes — Taxi Brousse',
+            'lignes' => $this->modele->obtenirTous(),
+            'flash' => $this->prendreMessageFlash(),
+        ]);
+    }
+
+    public function nouveau(): void
+    {
+        $this->afficherFormulaire(
+            $this->ligneVide(),
+            [],
+            '/lignes/nouveau',
+            'Ajouter une ligne'
+        );
+    }
+
+    public function creer(): void
+    {
+        $this->verifierJetonCsrf();
+        [$donnees, $erreurs] = $this->lireFormulaire();
+
+        if ($erreurs !== []) {
+            \Flight::response()->status(422);
+            $this->afficherFormulaire($donnees, $erreurs, '/lignes/nouveau', 'Ajouter une ligne');
+            return;
+        }
+
+        $id = $this->modele->creer(
+            $donnees['nom_gare_depart'],
+            $donnees['ville_depart'],
+            $donnees['nom_gare_arrivee'],
+            $donnees['ville_arrivee']
+        );
+
+        if ($id === null) {
+            \Flight::response()->status(422);
+            $this->afficherFormulaire(
+                $donnees,
+                ['Cette ligne existe déjà ou les deux gares sont identiques.'],
+                '/lignes/nouveau',
+                'Ajouter une ligne'
+            );
+            return;
+        }
+
+        $this->definirMessageFlash('succes', 'La ligne a été créée.');
+        \Flight::redirect('/lignes/' . $id);
+    }
+
+    public function detail(string $id): void
+    {
+        $ligne = $this->trouverLigne($id);
+        if ($ligne === null) {
+            return;
+        }
+
+        \Flight::render('lignes/detail.twig', [
+            'title' => 'Ligne — Taxi Brousse',
+            'ligne' => $ligne,
+            'jeton_csrf' => $this->obtenirJetonCsrf(),
+            'flash' => $this->prendreMessageFlash(),
+        ]);
+    }
+
+    public function formulaireModification(string $id): void
+    {
+        $ligne = $this->trouverLigne($id);
+        if ($ligne === null) {
+            return;
+        }
+
+        if ($this->modele->estUtiliseeParTrajets($ligne['id'])) {
+            $this->definirMessageFlash(
+                'erreur',
+                'Cette ligne ne peut pas être modifiée car elle est utilisée par un trajet.'
+            );
+            \Flight::redirect('/lignes/' . $ligne['id']);
+            return;
+        }
+
+        $this->afficherFormulaire(
+            $ligne,
+            [],
+            '/lignes/' . $ligne['id'] . '/modifier',
+            'Modifier une ligne'
+        );
+    }
+
+    public function modifier(string $id): void
+    {
+        $this->verifierJetonCsrf();
+        $ligneExistante = $this->trouverLigne($id);
+        if ($ligneExistante === null) {
+            return;
+        }
+
+        if ($this->modele->estUtiliseeParTrajets($ligneExistante['id'])) {
+            $this->definirMessageFlash(
+                'erreur',
+                'Cette ligne ne peut pas être modifiée car elle est utilisée par un trajet.'
+            );
+            \Flight::redirect('/lignes/' . $ligneExistante['id']);
+            return;
+        }
+
+        [$donnees, $erreurs] = $this->lireFormulaire();
+        if ($erreurs !== []) {
+            \Flight::response()->status(422);
+            $this->afficherFormulaire(
+                $donnees,
+                $erreurs,
+                '/lignes/' . $ligneExistante['id'] . '/modifier',
+                'Modifier une ligne'
+            );
+            return;
+        }
+
+        if (!$this->modele->modifier(
+            $ligneExistante['id'],
+            $donnees['nom_gare_depart'],
+            $donnees['ville_depart'],
+            $donnees['nom_gare_arrivee'],
+            $donnees['ville_arrivee']
+        )) {
+            \Flight::response()->status(422);
+            $this->afficherFormulaire(
+                $donnees,
+                ['Cette ligne existe déjà ou les deux gares sont identiques.'],
+                '/lignes/' . $ligneExistante['id'] . '/modifier',
+                'Modifier une ligne'
+            );
+            return;
+        }
+
+        $this->definirMessageFlash('succes', 'La ligne a été modifiée.');
+        \Flight::redirect('/lignes/' . $ligneExistante['id']);
+    }
+
+    public function supprimer(string $id): void
+    {
+        $this->verifierJetonCsrf();
+        $ligne = $this->trouverLigne($id);
+        if ($ligne === null) {
+            return;
+        }
+
+        if (!$this->modele->supprimer($ligne['id'])) {
+            $this->definirMessageFlash(
+                'erreur',
+                'Cette ligne ne peut pas être supprimée car elle est utilisée par un trajet.'
+            );
+            \Flight::redirect('/lignes/' . $ligne['id']);
+            return;
+        }
+
+        $this->definirMessageFlash('succes', 'La ligne a été supprimée.');
+        \Flight::redirect('/lignes');
+    }
+
+    private function afficherFormulaire(array $ligne, array $erreurs, string $action, string $titre): void
+    {
+        \Flight::render('lignes/formulaire.twig', [
+            'title' => $titre . ' — Taxi Brousse',
+            'ligne' => $ligne,
+            'erreurs' => $erreurs,
+            'action' => $action,
+            'titre' => $titre,
+            'jeton_csrf' => $this->obtenirJetonCsrf(),
+        ]);
+    }
+
+    private function lireFormulaire(): array
+    {
+        $donneesSaisies = \Flight::request()->data;
+        $champs = [
+            'nom_gare_depart' => 'Le nom de la gare de départ',
+            'ville_depart' => 'La ville de départ',
+            'nom_gare_arrivee' => 'Le nom de la gare d’arrivée',
+            'ville_arrivee' => 'La ville d’arrivée',
+        ];
+        $ligne = [];
+        $erreurs = [];
+
+        foreach ($champs as $champ => $libelle) {
+            $valeur = $donneesSaisies[$champ] ?? null;
+            if (!is_string($valeur) || trim($valeur) === '') {
+                $ligne[$champ] = '';
+                $erreurs[] = $libelle . ' est obligatoire.';
+            } else {
+                $ligne[$champ] = trim($valeur);
+            }
+        }
+
+        if ($erreurs === []
+            && $ligne['nom_gare_depart'] === $ligne['nom_gare_arrivee']
+            && $ligne['ville_depart'] === $ligne['ville_arrivee']
+        ) {
+            $erreurs[] = 'La gare de départ et la gare d’arrivée doivent être différentes.';
+        }
+
+        return [$ligne, $erreurs];
+    }
+
+    private function ligneVide(): array
+    {
+        return [
+            'nom_gare_depart' => '',
+            'ville_depart' => '',
+            'nom_gare_arrivee' => '',
+            'ville_arrivee' => '',
+        ];
+    }
+
+    private function trouverLigne(string $id): ?array
+    {
+        $identifiant = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $ligne = $identifiant === false ? null : $this->modele->obtenirParId($identifiant);
+
+        if ($ligne === null) {
+            \Flight::notFound();
+        }
+
+        return $ligne;
+    }
+
+    private function obtenirJetonCsrf(): string
+    {
+        if (!isset($_SESSION['jeton_csrf_lignes'])) {
+            $_SESSION['jeton_csrf_lignes'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['jeton_csrf_lignes'];
+    }
+
+    private function verifierJetonCsrf(): void
+    {
+        $jetonRecu = \Flight::request()->data['_jeton_csrf'] ?? null;
+        $jetonAttendu = $_SESSION['jeton_csrf_lignes'] ?? null;
+
+        if (!is_string($jetonRecu)
+            || !is_string($jetonAttendu)
+            || !hash_equals($jetonAttendu, $jetonRecu)
+        ) {
+            \Flight::halt(403, 'Le formulaire a expiré. Veuillez réessayer.');
+        }
+    }
+
+    private function definirMessageFlash(string $type, string $message): void
+    {
+        $_SESSION['message_flash_lignes'] = ['type' => $type, 'message' => $message];
+    }
+
+    private function prendreMessageFlash(): ?array
+    {
+        $flash = $_SESSION['message_flash_lignes'] ?? null;
+        unset($_SESSION['message_flash_lignes']);
+
+        if (!is_array($flash)
+            || !isset($flash['type'], $flash['message'])
+            || !is_string($flash['type'])
+            || !is_string($flash['message'])
+        ) {
+            return null;
+        }
+
+        return $flash;
+    }
+}

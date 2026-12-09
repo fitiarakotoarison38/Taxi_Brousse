@@ -5,6 +5,10 @@
 {% block content %}
     <p><a href="/trajets">← Retour à la liste des trajets</a></p>
 
+    {% if flash %}
+        <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
+    {% endif %}
+
     <h1>Trajet n°{{ trajet.id }}</h1>
     <dl class="details">
         <dt>Départ</dt>
@@ -32,4 +36,13 @@
         <dt>Chauffeur</dt>
         <dd>{{ trajet.nom_chauffeur }}</dd>
     </dl>
+
+    <div class="actions">
+        <a class="button" href="/trajets/{{ trajet.id }}/modifier">Modifier</a>
+        <form action="/trajets/{{ trajet.id }}/supprimer" method="post"
+            onsubmit="return confirm('Voulez-vous vraiment supprimer ce trajet ?');">
+            <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+            <button class="button button-danger" type="submit">Supprimer</button>
+        </form>
+    </div>
 {% endblock %}

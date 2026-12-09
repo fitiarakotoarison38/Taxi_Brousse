@@ -1,0 +1,78 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}{{ titre }} — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <p><a href="/trajets">← Retour aux trajets</a></p>
+    <h1>{{ titre }}</h1>
+
+    {% if erreurs %}
+        <div class="message message-erreur" role="alert">
+            <ul>
+                {% for erreur in erreurs %}
+                    <li>{{ erreur }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if not references.lignes or not references.vehicules or not references.chauffeurs %}
+        <p class="empty-state">
+            Pour enregistrer un trajet, il faut au moins une ligne, un véhicule
+            et un chauffeur. Les lignes se créent depuis le menu Lignes; les
+            véhicules et chauffeurs doivent exister dans la base.
+        </p>
+    {% endif %}
+
+    <form class="formulaire" action="{{ action }}" method="post">
+        <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+
+        <label for="ligne_id">Ligne</label>
+        <select id="ligne_id" name="ligne_id" required>
+            <option value="">Choisir une ligne</option>
+            {% for ligne in references.lignes %}
+                <option value="{{ ligne.id }}" {% if trajet.ligne_id == ligne.id %}selected{% endif %}>
+                    {{ ligne.nom_gare_depart }} — {{ ligne.ville_depart }}
+                    vers {{ ligne.nom_gare_arrivee }} — {{ ligne.ville_arrivee }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label for="vehicule_id">Véhicule</label>
+        <select id="vehicule_id" name="vehicule_id" required>
+            <option value="">Choisir un véhicule</option>
+            {% for vehicule in references.vehicules %}
+                <option value="{{ vehicule.id }}" {% if trajet.vehicule_id == vehicule.id %}selected{% endif %}>
+                    {{ vehicule.immatriculation }} — {{ vehicule.capacite }} places
+                </option>
+            {% endfor %}
+        </select>
+
+        <label for="chauffeur_id">Chauffeur</label>
+        <select id="chauffeur_id" name="chauffeur_id" required>
+            <option value="">Choisir un chauffeur</option>
+            {% for chauffeur in references.chauffeurs %}
+                <option value="{{ chauffeur.id }}" {% if trajet.chauffeur_id == chauffeur.id %}selected{% endif %}>
+                    {{ chauffeur.nom }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label for="date_depart">Date et heure de départ</label>
+        <input id="date_depart" name="date_depart" type="datetime-local" required
+            value="{{ trajet.date_depart|default('') }}">
+
+        <label for="statut">État</label>
+        <select id="statut" name="statut" required>
+            <option value="planifie" {% if trajet.statut == 'planifie' %}selected{% endif %}>Planifié</option>
+            <option value="en_cours" {% if trajet.statut == 'en_cours' %}selected{% endif %}>En cours</option>
+            <option value="termine" {% if trajet.statut == 'termine' %}selected{% endif %}>Terminé</option>
+            <option value="annule" {% if trajet.statut == 'annule' %}selected{% endif %}>Annulé</option>
+        </select>
+
+        <div class="actions">
+            <button class="button" type="submit">Enregistrer</button>
+            <a href="/trajets">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

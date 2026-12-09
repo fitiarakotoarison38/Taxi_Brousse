@@ -1,0 +1,27 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}Ligne — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <p><a href="/lignes">← Retour aux lignes</a></p>
+
+    {% if flash %}
+        <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
+    {% endif %}
+
+    <h1>{{ ligne.nom_gare_depart }} — {{ ligne.ville_depart }} vers
+        {{ ligne.nom_gare_arrivee }} — {{ ligne.ville_arrivee }}</h1>
+
+    <div class="actions">
+        {% if ligne.utilisee_par_trajet %}
+            <p>Cette ligne est utilisée par un trajet et ne peut pas être modifiée.</p>
+        {% else %}
+            <a class="button" href="/lignes/{{ ligne.id }}/modifier">Modifier</a>
+        {% endif %}
+        <form action="/lignes/{{ ligne.id }}/supprimer" method="post"
+            onsubmit="return confirm('Voulez-vous vraiment supprimer cette ligne ?');">
+            <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+            <button class="button button-danger" type="submit">Supprimer</button>
+        </form>
+    </div>
+{% endblock %}
