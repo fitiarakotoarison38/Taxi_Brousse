@@ -58,8 +58,7 @@ CREATE TABLE IF NOT EXISTS reservations (
     numero_place INTEGER NOT NULL CHECK (numero_place > 0),
     statut TEXT NOT NULL DEFAULT 'en_attente'
         CHECK (statut IN ('en_attente', 'confirmee', 'annulee')),
-    date_reservation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (trajet_id, numero_place)
+    date_reservation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS paiements (
@@ -79,3 +78,6 @@ CREATE INDEX IF NOT EXISTS idx_reservations_passager_id ON reservations(passager
 CREATE INDEX IF NOT EXISTS idx_commandes_acheteur_id ON commandes(acheteur_id);
 CREATE INDEX IF NOT EXISTS idx_commandes_trajet_id ON commandes(trajet_id);
 CREATE INDEX IF NOT EXISTS idx_paiements_reservation_id ON paiements(reservation_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_place_active
+    ON reservations(trajet_id, numero_place)
+    WHERE statut <> 'annulee';

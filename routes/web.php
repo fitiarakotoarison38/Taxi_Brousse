@@ -2,6 +2,7 @@
 
 use App\Controllers\HomeController;
 use App\Controllers\ControleurClients;
+use App\Controllers\ControleurCommandes;
 use App\Controllers\ControleurLignes;
 use App\Controllers\ControleurTrajets;
 
@@ -20,6 +21,13 @@ Flight::route('POST /trajets/@id/modifier', [ControleurTrajets::class, 'modifier
 Flight::route('POST /trajets/@id/supprimer', [ControleurTrajets::class, 'supprimer']);
 Flight::route('GET /trajets', [ControleurTrajets::class, 'liste']);
 Flight::route('GET /trajets/@id', [ControleurTrajets::class, 'detail']);
+Flight::route('GET /commandes', [ControleurCommandes::class, 'liste']);
+Flight::route('GET /commandes/nouveau', [ControleurCommandes::class, 'nouveau']);
+Flight::route('POST /commandes/nouveau', [ControleurCommandes::class, 'creer']);
+Flight::route('GET /commandes/@id/modifier', [ControleurCommandes::class, 'formulaireModification']);
+Flight::route('POST /commandes/@id/modifier', [ControleurCommandes::class, 'modifier']);
+Flight::route('POST /commandes/@id/annuler', [ControleurCommandes::class, 'annuler']);
+Flight::route('GET /commandes/@id', [ControleurCommandes::class, 'detail']);
 Flight::route('GET /clients', [ControleurClients::class, 'liste']);
 Flight::route('GET /clients/nouveau', [ControleurClients::class, 'nouveau']);
 Flight::route('POST /clients/nouveau', [ControleurClients::class, 'creer']);

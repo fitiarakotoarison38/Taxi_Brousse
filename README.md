@@ -49,6 +49,15 @@ places réservées avec leurs acheteurs et passagers. Le script peut être relan
 sans dupliquer ces données de test. Il fournit aussi les véhicules et chauffeurs
 nécessaires pour créer des trajets.
 
+## Gestion des commandes
+
+Ouvrez http://127.0.0.1:8000/commandes pour consulter les commandes, en créer,
+les modifier ou les annuler. Une commande porte sur un seul trajet et peut
+contenir plusieurs places; l’acheteur et les passagers sont choisis séparément.
+L’annulation conserve la commande et ses réservations dans l’historique, tout
+en libérant les places. Les commandes ayant un paiement effectué ne peuvent pas
+être modifiées ou annulées.
+
 ## Gestion des clients
 
 Ouvrez http://127.0.0.1:8000/clients pour ajouter, consulter, modifier ou supprimer

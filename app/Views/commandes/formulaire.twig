@@ -1,0 +1,129 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}{{ titre }} — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <p><a href="{% if commande.id is defined %}/commandes/{{ commande.id }}{% else %}/commandes{% endif %}">← Retour</a></p>
+    <h1>{{ titre }}</h1>
+    <p>Une commande concerne un seul trajet; chaque place est associée à un passager.</p>
+
+    {% if erreurs %}
+        <div class="message message-erreur" role="alert">
+            <ul>
+                {% for erreur in erreurs %}
+                    <li>{{ erreur }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if not references.passagers %}
+        <p class="empty-state">
+            Ajoutez d’abord un acheteur et les passagers dans la section Clients.
+        </p>
+    {% endif %}
+    {% if commande.id is not defined and not references.trajets %}
+        <p class="empty-state">Aucun trajet planifié n’est disponible pour une nouvelle commande.</p>
+    {% endif %}
+
+    <form class="formulaire" action="{{ action }}" method="post">
+        <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+
+        <label for="acheteur_id">Acheteur</label>
+        <select id="acheteur_id" name="acheteur_id" required>
+            <option value="">Choisir un acheteur</option>
+            {% for passager in references.passagers %}
+                <option value="{{ passager.id }}" {% if commande.acheteur_id == passager.id %}selected{% endif %}>
+                    {{ passager.nom }}
+                </option>
+            {% endfor %}
+        </select>
+
+        {% if commande.id is defined %}
+            <label>Trajet de la commande</label>
+            <p>
+                {{ commande.ville_depart }} vers {{ commande.ville_arrivee }},
+                le {{ commande.date_depart|date('d/m/Y H:i') }}
+            </p>
+        {% else %}
+            <label for="trajet_id">Trajet</label>
+            <select id="trajet_id" name="trajet_id" required>
+                <option value="">Choisir un trajet</option>
+                {% for trajet in references.trajets %}
+                    <option value="{{ trajet.id }}" {% if commande.trajet_id == trajet.id %}selected{% endif %}>
+                        {{ trajet.ville_depart }} vers {{ trajet.ville_arrivee }}
+                        — {{ trajet.date_depart|date('d/m/Y H:i') }}
+                        — {{ trajet.capacite }} places
+                    </option>
+                {% endfor %}
+            </select>
+        {% endif %}
+
+        <h2>Places et passagers</h2>
+        <div id="places">
+            {% for place in places %}
+                <div class="reservation-row">
+                    <label for="numero_place_{{ loop.index0 }}">Numéro de place</label>
+                    <input id="numero_place_{{ loop.index0 }}"
+                        name="places[{{ loop.index0 }}][numero_place]"
+                        type="number" min="1" required value="{{ place.numero_place }}">
+
+                    <label for="passager_id_{{ loop.index0 }}">Passager</label>
+                    <select id="passager_id_{{ loop.index0 }}"
+                        name="places[{{ loop.index0 }}][passager_id]" required>
+                        <option value="">Choisir un passager</option>
+                        {% for passager in references.passagers %}
+                            <option value="{{ passager.id }}"
+                                {% if place.passager_id == passager.id %}selected{% endif %}>
+                                {{ passager.nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <button class="button button-danger remove-place" type="button">Retirer cette place</button>
+                </div>
+            {% endfor %}
+        </div>
+
+        <button class="button" id="ajouter-place" type="button">Ajouter une place</button>
+        <template id="modele-place">
+            <div class="reservation-row">
+                <label for="numero_place___index__">Numéro de place</label>
+                <input id="numero_place___index__" name="places[__index__][numero_place]"
+                    type="number" min="1" required>
+
+                <label for="passager_id___index__">Passager</label>
+                <select id="passager_id___index__" name="places[__index__][passager_id]" required>
+                    <option value="">Choisir un passager</option>
+                    {% for passager in references.passagers %}
+                        <option value="{{ passager.id }}">{{ passager.nom }}</option>
+                    {% endfor %}
+                </select>
+                <button class="button button-danger remove-place" type="button">Retirer cette place</button>
+            </div>
+        </template>
+
+        <div class="actions">
+            <button class="button" type="submit">Enregistrer</button>
+            <a href="{% if commande.id is defined %}/commandes/{{ commande.id }}{% else %}/commandes{% endif %}">Annuler</a>
+        </div>
+    </form>
+
+    <script>
+        (() => {
+            const places = document.getElementById('places');
+            const modele = document.getElementById('modele-place');
+            let prochainIndex = places.querySelectorAll('.reservation-row').length;
+
+            document.getElementById('ajouter-place').addEventListener('click', () => {
+                const ligne = modele.innerHTML.replace(/__index__/g, String(prochainIndex++));
+                places.insertAdjacentHTML('beforeend', ligne);
+            });
+
+            places.addEventListener('click', (event) => {
+                if (event.target.matches('.remove-place')) {
+                    event.target.closest('.reservation-row').remove();
+                }
+            });
+        })();
+    </script>
+{% endblock %}

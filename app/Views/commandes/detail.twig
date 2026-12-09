@@ -1,0 +1,78 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}Commande n°{{ commande.id }} — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <p><a href="/commandes">← Retour aux commandes</a></p>
+
+    {% if flash %}
+        <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
+    {% endif %}
+
+    <h1>Commande n°{{ commande.id }}</h1>
+    <dl class="details">
+        <dt>Acheteur</dt>
+        <dd>{{ commande.nom_acheteur }}</dd>
+
+        <dt>Trajet</dt>
+        <dd>
+            {{ commande.nom_gare_depart }} — {{ commande.ville_depart }}
+            vers {{ commande.nom_gare_arrivee }} — {{ commande.ville_arrivee }}
+        </dd>
+
+        <dt>Date de départ</dt>
+        <dd>{{ commande.date_depart|date('d/m/Y H:i') }}</dd>
+
+        <dt>État de la commande</dt>
+        <dd>
+            {% if commande.statut == 'en_attente' %}En attente
+            {% elseif commande.statut == 'confirmee' %}Confirmée
+            {% elseif commande.statut == 'annulee' %}Annulée
+            {% else %}{{ commande.statut }}
+            {% endif %}
+        </dd>
+    </dl>
+
+    <h2>Places</h2>
+    {% if places %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Numéro</th>
+                        <th scope="col">Passager</th>
+                        <th scope="col">État</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for place in places %}
+                        <tr>
+                            <td>{{ place.numero_place }}</td>
+                            <td>{{ place.nom_passager }}</td>
+                            <td>
+                                {% if place.statut == 'en_attente' %}En attente
+                                {% elseif place.statut == 'confirmee' %}Confirmée
+                                {% elseif place.statut == 'annulee' %}Annulée
+                                {% else %}{{ place.statut }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-state">Cette commande ne contient aucune place.</p>
+    {% endif %}
+
+    {% if commande.statut != 'annulee' %}
+        <div class="actions">
+            <a class="button" href="/commandes/{{ commande.id }}/modifier">Modifier</a>
+            <form action="/commandes/{{ commande.id }}/annuler" method="post"
+                onsubmit="return confirm('Voulez-vous vraiment annuler cette commande ?');">
+                <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+                <button class="button button-danger" type="submit">Annuler la commande</button>
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}Commandes — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <h1>Commandes</h1>
+            <p>Consultez les commandes et les places réservées.</p>
+        </div>
+        <a class="button" href="/commandes/nouveau">Créer une commande</a>
+    </div>
+
+    {% if flash %}
+        <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
+    {% endif %}
+
+    {% if commandes %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Acheteur</th>
+                        <th scope="col">Trajet</th>
+                        <th scope="col">Départ</th>
+                        <th scope="col">Places actives</th>
+                        <th scope="col">État</th>
+                        <th scope="col">Détails</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for commande in commandes %}
+                        <tr>
+                            <td>{{ commande.nom_acheteur }}</td>
+                            <td>{{ commande.ville_depart }} vers {{ commande.ville_arrivee }}</td>
+                            <td>{{ commande.date_depart|date('d/m/Y H:i') }}</td>
+                            <td>{{ commande.nombre_places }}</td>
+                            <td>
+                                {% if commande.statut == 'en_attente' %}En attente
+                                {% elseif commande.statut == 'confirmee' %}Confirmée
+                                {% elseif commande.statut == 'annulee' %}Annulée
+                                {% else %}{{ commande.statut }}
+                                {% endif %}
+                            </td>
+                            <td><a href="/commandes/{{ commande.id }}">Voir</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-state">Aucune commande n’est enregistrée pour le moment.</p>
+    {% endif %}
+{% endblock %}

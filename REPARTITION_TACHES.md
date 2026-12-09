@@ -47,16 +47,16 @@ clients, avec ses pages et ses tests.
 
 ### Binôme B — Lignes, trajets et commandes
 
-- [ ] Concevoir les entités correspondant aux lignes, trajets, commandes et
+- [x] Concevoir les entités correspondant aux lignes, trajets, commandes et
   lignes de commande.
 - [x] Réaliser les pages et la logique de gestion des lignes et des trajets.
-- [ ] Réaliser la consultation des trajets et la création, la modification et
+- [x] Réaliser la consultation des trajets et la création, la modification et
   l’annulation des commandes ou réservations.
 - [ ] Ajouter à ses listes la recherche, le tri, les filtres et la pagination.
 - [ ] Concevoir le tableau de bord et choisir des indicateurs utiles à l’activité.
-- [ ] Prévoir les états de chargement, les résultats vides, les erreurs et les
-  confirmations.
-- [ ] Tester les parcours de consultation et de réservation.
+- [x] Prévoir les résultats vides, les erreurs et les confirmations dans les
+  pages de lignes, trajets et commandes.
+- [x] Tester les parcours de consultation et de réservation.
 - [ ] En niveau avancé, étudier l’historique des commandes et la corbeille.
 
 **Livrable du binôme B :** gestion complète des lignes, trajets et commandes,
@@ -158,10 +158,12 @@ choix.
 - [x] Une commande peut contenir plusieurs places, mais concerne un seul trajet.
 - [x] L’acheteur de la commande peut être distinct des passagers associés à
   chaque place.
-- Les places d’une commande sont-elles toutes rattachées au même client, ou
-  chaque place peut-elle désigner un passager différent ?
+- [x] Chaque place peut désigner son propre passager, distinct ou non de
+  l’acheteur et des autres voyageurs.
 - Le paiement est-il dans le périmètre demandé ou reste-t-il une extension ?
-- La suppression des clients et commandes est-elle logique ou définitive ?
+- [x] Les commandes sont annulées logiquement et conservées avec leurs
+  réservations; les places sont libérées.
+- La suppression des clients est-elle logique ou définitive ?
 - Le courriel de réinitialisation est-il configuré pour le niveau avancé ?
 - Quels indicateurs seront affichés au tableau de bord ?
 

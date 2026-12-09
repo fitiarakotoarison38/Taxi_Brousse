@@ -1,0 +1,429 @@
+<?php
+
+namespace App\Models;
+
+use App\Database\Database;
+use DomainException;
+use PDO;
+
+class ModeleCommande
+{
+    private PDO $connexion;
+
+    public function __construct()
+    {
+        $this->connexion = Database::getConnection();
+    }
+
+    public function obtenirTous(): array
+    {
+        $requete = $this->connexion->query(
+            'SELECT
+                commandes.id,
+                commandes.statut,
+                commandes.date_commande,
+                acheteur.nom AS nom_acheteur,
+                trajets.date_depart,
+                gare_depart.ville AS ville_depart,
+                gare_arrivee.ville AS ville_arrivee,
+                SUM(CASE
+                    WHEN reservations.id IS NOT NULL AND reservations.statut <> \'annulee\' THEN 1
+                    ELSE 0
+                END) AS nombre_places
+            FROM commandes
+            INNER JOIN passagers AS acheteur ON acheteur.id = commandes.acheteur_id
+            INNER JOIN trajets ON trajets.id = commandes.trajet_id
+            INNER JOIN lignes ON lignes.id = trajets.ligne_id
+            INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
+            INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
+            LEFT JOIN reservations ON reservations.commande_id = commandes.id
+            GROUP BY commandes.id
+            ORDER BY commandes.date_commande DESC, commandes.id DESC'
+        );
+
+        return $requete->fetchAll();
+    }
+
+    public function obtenirParId(int $id): ?array
+    {
+        $requete = $this->connexion->prepare(
+            'SELECT
+                commandes.id,
+                commandes.acheteur_id,
+                commandes.trajet_id,
+                commandes.statut,
+                commandes.date_commande,
+                acheteur.nom AS nom_acheteur,
+                trajets.date_depart,
+                trajets.statut AS statut_trajet,
+                vehicules.capacite,
+                gare_depart.nom AS nom_gare_depart,
+                gare_depart.ville AS ville_depart,
+                gare_arrivee.nom AS nom_gare_arrivee,
+                gare_arrivee.ville AS ville_arrivee
+            FROM commandes
+            INNER JOIN passagers AS acheteur ON acheteur.id = commandes.acheteur_id
+            INNER JOIN trajets ON trajets.id = commandes.trajet_id
+            INNER JOIN vehicules ON vehicules.id = trajets.vehicule_id
+            INNER JOIN lignes ON lignes.id = trajets.ligne_id
+            INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
+            INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
+            WHERE commandes.id = :id'
+        );
+        $requete->execute(['id' => $id]);
+        $commande = $requete->fetch();
+
+        return $commande === false ? null : $commande;
+    }
+
+    public function obtenirPlaces(int $commandeId): array
+    {
+        $requete = $this->connexion->prepare(
+            'SELECT
+                reservations.id,
+                reservations.passager_id,
+                reservations.numero_place,
+                reservations.statut,
+                passagers.nom AS nom_passager
+            FROM reservations
+            INNER JOIN passagers ON passagers.id = reservations.passager_id
+            WHERE reservations.commande_id = :commande_id
+            ORDER BY reservations.numero_place, reservations.id'
+        );
+        $requete->execute(['commande_id' => $commandeId]);
+
+        return $requete->fetchAll();
+    }
+
+    public function obtenirReferences(): array
+    {
+        return [
+            'passagers' => $this->connexion->query(
+                'SELECT id, nom
+                FROM passagers
+                ORDER BY nom COLLATE NOCASE, id'
+            )->fetchAll(),
+            'trajets' => $this->connexion->query(
+                'SELECT
+                    trajets.id,
+                    trajets.date_depart,
+                    vehicules.capacite,
+                    gare_depart.ville AS ville_depart,
+                    gare_arrivee.ville AS ville_arrivee
+                FROM trajets
+                INNER JOIN vehicules ON vehicules.id = trajets.vehicule_id
+                INNER JOIN lignes ON lignes.id = trajets.ligne_id
+                INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
+                INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
+                WHERE trajets.statut = \'planifie\'
+                ORDER BY trajets.date_depart, trajets.id'
+            )->fetchAll(),
+        ];
+    }
+
+    public function creer(int $acheteurId, int $trajetId, array $places): int
+    {
+        $this->connexion->beginTransaction();
+        try {
+            $trajet = $this->obtenirTrajetCommandable($trajetId);
+            $this->validerAcheteur($acheteurId);
+            $this->validerPlaces($trajetId, (int) $trajet['capacite'], $places);
+
+            $requete = $this->connexion->prepare(
+                'INSERT INTO commandes (acheteur_id, trajet_id, statut)
+                VALUES (:acheteur_id, :trajet_id, \'en_attente\')'
+            );
+            $requete->execute([
+                'acheteur_id' => $acheteurId,
+                'trajet_id' => $trajetId,
+            ]);
+            $commandeId = (int) $this->connexion->lastInsertId();
+
+            $this->insererPlaces($commandeId, $trajetId, $places, 'en_attente');
+            $this->connexion->commit();
+
+            return $commandeId;
+        } finally {
+            if ($this->connexion->inTransaction()) {
+                $this->connexion->rollBack();
+            }
+        }
+    }
+
+    public function modifier(int $id, int $acheteurId, array $places): void
+    {
+        $this->connexion->beginTransaction();
+        try {
+            $commande = $this->obtenirCommandeModifiable($id);
+            $trajet = $this->obtenirTrajetCommandable((int) $commande['trajet_id']);
+            $this->verifierAbsencePaiement($id);
+            $this->validerAcheteur($acheteurId);
+            $this->validerPlaces(
+                (int) $commande['trajet_id'],
+                (int) $trajet['capacite'],
+                $places,
+                $id
+            );
+
+            $requete = $this->connexion->prepare(
+                'UPDATE commandes SET acheteur_id = :acheteur_id WHERE id = :id'
+            );
+            $requete->execute([
+                'id' => $id,
+                'acheteur_id' => $acheteurId,
+            ]);
+
+            $placesExistantes = $this->obtenirPlacesActives($id);
+            $placesDemandees = [];
+            foreach ($places as $place) {
+                $placesDemandees[$place['numero_place']] = $place['passager_id'];
+            }
+
+            foreach ($placesExistantes as $placeExistante) {
+                $numeroPlace = (int) $placeExistante['numero_place'];
+                if (!array_key_exists($numeroPlace, $placesDemandees)) {
+                    $this->changerStatutReservation((int) $placeExistante['id'], 'annulee');
+                } elseif ((int) $placeExistante['passager_id'] !== $placesDemandees[$numeroPlace]) {
+                    $this->changerPassagerReservation(
+                        (int) $placeExistante['id'],
+                        $placesDemandees[$numeroPlace]
+                    );
+                }
+            }
+
+            $placesExistantesParNumero = [];
+            foreach ($placesExistantes as $placeExistante) {
+                $placesExistantesParNumero[(int) $placeExistante['numero_place']] = true;
+            }
+            $nouvellesPlaces = array_values(array_filter(
+                $places,
+                static function (array $place) use ($placesExistantesParNumero): bool {
+                    return !isset($placesExistantesParNumero[$place['numero_place']]);
+                }
+            ));
+
+            $this->insererPlaces(
+                $id,
+                (int) $commande['trajet_id'],
+                $nouvellesPlaces,
+                $commande['statut']
+            );
+            $this->connexion->commit();
+        } finally {
+            if ($this->connexion->inTransaction()) {
+                $this->connexion->rollBack();
+            }
+        }
+    }
+
+    public function annuler(int $id): void
+    {
+        $this->connexion->beginTransaction();
+        try {
+            $requete = $this->connexion->prepare(
+                'SELECT id, statut FROM commandes WHERE id = :id'
+            );
+            $requete->execute(['id' => $id]);
+            $commande = $requete->fetch();
+            if ($commande === false) {
+                throw new DomainException('La commande demandée n’existe pas.');
+            }
+            if ($commande['statut'] === 'annulee') {
+                throw new DomainException('Cette commande est déjà annulée.');
+            }
+            $this->verifierAbsencePaiement($id);
+
+            $requete = $this->connexion->prepare(
+                'UPDATE reservations
+                SET statut = \'annulee\'
+                WHERE commande_id = :commande_id AND statut <> \'annulee\''
+            );
+            $requete->execute(['commande_id' => $id]);
+
+            $requete = $this->connexion->prepare(
+                'UPDATE commandes SET statut = \'annulee\' WHERE id = :id'
+            );
+            $requete->execute(['id' => $id]);
+            $this->connexion->commit();
+        } finally {
+            if ($this->connexion->inTransaction()) {
+                $this->connexion->rollBack();
+            }
+        }
+    }
+
+    private function obtenirTrajetCommandable(int $trajetId): array
+    {
+        $requete = $this->connexion->prepare(
+            'SELECT trajets.id, trajets.statut, vehicules.capacite
+            FROM trajets
+            INNER JOIN vehicules ON vehicules.id = trajets.vehicule_id
+            WHERE trajets.id = :id'
+        );
+        $requete->execute(['id' => $trajetId]);
+        $trajet = $requete->fetch();
+
+        if ($trajet === false || $trajet['statut'] !== 'planifie') {
+            throw new DomainException('Le trajet sélectionné n’est pas disponible pour une commande.');
+        }
+
+        return $trajet;
+    }
+
+    private function obtenirCommandeModifiable(int $id): array
+    {
+        $requete = $this->connexion->prepare(
+            'SELECT id, trajet_id, statut
+            FROM commandes
+            WHERE id = :id'
+        );
+        $requete->execute(['id' => $id]);
+        $commande = $requete->fetch();
+
+        if ($commande === false) {
+            throw new DomainException('La commande demandée n’existe pas.');
+        }
+        if ($commande['statut'] === 'annulee') {
+            throw new DomainException('Une commande annulée ne peut plus être modifiée.');
+        }
+
+        return $commande;
+    }
+
+    private function validerAcheteur(int $acheteurId): void
+    {
+        $requete = $this->connexion->prepare(
+            'SELECT 1 FROM passagers WHERE id = :id'
+        );
+        $requete->execute(['id' => $acheteurId]);
+
+        if ($requete->fetchColumn() === false) {
+            throw new DomainException('L’acheteur sélectionné n’existe pas.');
+        }
+    }
+
+    private function validerPlaces(
+        int $trajetId,
+        int $capacite,
+        array $places,
+        ?int $commandeId = null
+    ): void {
+        if ($places === []) {
+            throw new DomainException('Ajoutez au moins une place à la commande.');
+        }
+
+        $numeros = [];
+        $requetePassager = $this->connexion->prepare(
+            'SELECT 1 FROM passagers WHERE id = :id'
+        );
+        $requetePlace = $this->connexion->prepare(
+            'SELECT 1
+            FROM reservations
+            WHERE trajet_id = :trajet_id
+                AND numero_place = :numero_place
+                AND statut <> \'annulee\'
+                AND (:commande_id_null_check IS NULL OR commande_id <> :commande_id_exclu)
+            LIMIT 1'
+        );
+
+        foreach ($places as $place) {
+            $numero = (int) $place['numero_place'];
+            $passagerId = (int) $place['passager_id'];
+            if ($numero < 1 || $numero > $capacite) {
+                throw new DomainException('La place numéro ' . $numero . ' dépasse la capacité du véhicule.');
+            }
+            if (isset($numeros[$numero])) {
+                throw new DomainException('La place numéro ' . $numero . ' apparaît plusieurs fois.');
+            }
+            $numeros[$numero] = true;
+
+            $requetePassager->execute(['id' => $passagerId]);
+            if ($requetePassager->fetchColumn() === false) {
+                throw new DomainException('Un passager sélectionné n’existe pas.');
+            }
+
+            $requetePlace->execute([
+                'trajet_id' => $trajetId,
+                'numero_place' => $numero,
+                'commande_id_null_check' => $commandeId,
+                'commande_id_exclu' => $commandeId,
+            ]);
+            if ($requetePlace->fetchColumn() !== false) {
+                throw new DomainException('La place numéro ' . $numero . ' est déjà réservée.');
+            }
+        }
+    }
+
+    private function insererPlaces(int $commandeId, int $trajetId, array $places, string $statut): void
+    {
+        $requete = $this->connexion->prepare(
+            'INSERT INTO reservations
+                (commande_id, trajet_id, passager_id, numero_place, statut)
+            VALUES
+                (:commande_id, :trajet_id, :passager_id, :numero_place, :statut)'
+        );
+
+        foreach ($places as $place) {
+            $requete->execute([
+                'commande_id' => $commandeId,
+                'trajet_id' => $trajetId,
+                'passager_id' => $place['passager_id'],
+                'numero_place' => $place['numero_place'],
+                'statut' => $statut,
+            ]);
+        }
+    }
+
+    private function obtenirPlacesActives(int $commandeId): array
+    {
+        $requete = $this->connexion->prepare(
+            'SELECT id, passager_id, numero_place
+            FROM reservations
+            WHERE commande_id = :commande_id AND statut <> \'annulee\''
+        );
+        $requete->execute(['commande_id' => $commandeId]);
+
+        return $requete->fetchAll();
+    }
+
+    private function changerStatutReservation(int $id, string $statut): void
+    {
+        $requete = $this->connexion->prepare(
+            'UPDATE reservations SET statut = :statut WHERE id = :id'
+        );
+        $requete->execute([
+            'id' => $id,
+            'statut' => $statut,
+        ]);
+    }
+
+    private function changerPassagerReservation(int $id, int $passagerId): void
+    {
+        $requete = $this->connexion->prepare(
+            'UPDATE reservations SET passager_id = :passager_id WHERE id = :id'
+        );
+        $requete->execute([
+            'id' => $id,
+            'passager_id' => $passagerId,
+        ]);
+    }
+
+    private function verifierAbsencePaiement(int $commandeId): void
+    {
+        $requete = $this->connexion->prepare(
+            'SELECT 1
+            FROM paiements
+            INNER JOIN reservations ON reservations.id = paiements.reservation_id
+            WHERE reservations.commande_id = :commande_id
+                AND paiements.statut = \'paye\'
+            LIMIT 1'
+        );
+        $requete->execute(['commande_id' => $commandeId]);
+
+        if ($requete->fetchColumn() !== false) {
+            throw new DomainException(
+                'Cette commande contient un paiement effectué et ne peut pas être modifiée ou annulée.'
+            );
+        }
+    }
+}
