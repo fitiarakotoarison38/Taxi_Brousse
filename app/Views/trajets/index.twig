@@ -1,0 +1,44 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}Trajets — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <h1>Trajets</h1>
+    <p>Consultez les trajets programmés et leurs informations.</p>
+
+    {% if trajets %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Départ</th>
+                        <th scope="col">Arrivée</th>
+                        <th scope="col">Date de départ</th>
+                        <th scope="col">État</th>
+                        <th scope="col">Détails</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trajet in trajets %}
+                        <tr>
+                            <td>{{ trajet.nom_gare_depart }} — {{ trajet.ville_depart }}</td>
+                            <td>{{ trajet.nom_gare_arrivee }} — {{ trajet.ville_arrivee }}</td>
+                            <td>{{ trajet.date_depart|date('d/m/Y H:i') }}</td>
+                            <td>
+                                {% if trajet.statut == 'planifie' %}Planifié
+                                {% elseif trajet.statut == 'en_cours' %}En cours
+                                {% elseif trajet.statut == 'termine' %}Terminé
+                                {% elseif trajet.statut == 'annule' %}Annulé
+                                {% else %}{{ trajet.statut }}
+                                {% endif %}
+                            </td>
+                            <td><a href="/trajets/{{ trajet.id }}">Voir</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-state">Aucun trajet n’est disponible pour le moment.</p>
+    {% endif %}
+{% endblock %}

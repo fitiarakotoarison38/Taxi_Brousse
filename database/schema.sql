@@ -41,8 +41,18 @@ CREATE TABLE IF NOT EXISTS passagers (
     telephone TEXT
 );
 
+CREATE TABLE IF NOT EXISTS commandes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    acheteur_id INTEGER NOT NULL REFERENCES passagers(id) ON DELETE RESTRICT,
+    trajet_id INTEGER NOT NULL REFERENCES trajets(id) ON DELETE RESTRICT,
+    statut TEXT NOT NULL DEFAULT 'en_attente'
+        CHECK (statut IN ('en_attente', 'confirmee', 'annulee')),
+    date_commande TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS reservations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_id INTEGER REFERENCES commandes(id) ON DELETE RESTRICT,
     trajet_id INTEGER NOT NULL REFERENCES trajets(id) ON DELETE RESTRICT,
     passager_id INTEGER NOT NULL REFERENCES passagers(id) ON DELETE RESTRICT,
     numero_place INTEGER NOT NULL CHECK (numero_place > 0),
@@ -66,4 +76,6 @@ CREATE TABLE IF NOT EXISTS paiements (
 
 CREATE INDEX IF NOT EXISTS idx_trajets_date_depart ON trajets(date_depart);
 CREATE INDEX IF NOT EXISTS idx_reservations_passager_id ON reservations(passager_id);
+CREATE INDEX IF NOT EXISTS idx_commandes_acheteur_id ON commandes(acheteur_id);
+CREATE INDEX IF NOT EXISTS idx_commandes_trajet_id ON commandes(trajet_id);
 CREATE INDEX IF NOT EXISTS idx_paiements_reservation_id ON paiements(reservation_id);

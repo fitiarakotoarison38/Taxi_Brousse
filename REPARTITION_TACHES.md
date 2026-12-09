@@ -11,15 +11,16 @@ ses trajets et les réservations saisies par le personnel.
 | `Customer` | Client ou passager |
 | `Category` | Ligne entre deux gares |
 | `Product` | Trajet programmé sur une ligne |
-| `Order` | Commande ou réservation d’un client |
-| `OrderLine` | Place associée à un trajet dans une commande |
+| `Order` | Commande d’un acheteur pour un seul trajet |
+| `OrderLine` | Réservation d’une place et de son passager dans la commande |
 | `AuditLog` | Journal des actions, en niveau avancé |
 
-Le schéma SQLite actuel utilise notamment `passagers`, `trajets` et
-`reservations`. Le binôme devra décider comment faire correspondre ces tables
-aux entités `User`, `Customer`, `Order` et `OrderLine`. Une commande pourra-t-elle
-contenir plusieurs places ? La décision et sa justification devront être
-consignées dans le modèle de données.
+Le schéma SQLite utilise notamment `passagers`, `trajets`, `commandes` et
+`reservations`. Une commande concerne un seul trajet et peut contenir plusieurs
+places. `commandes.acheteur_id` désigne le client qui réserve, tandis que chaque
+ligne de réservation (`reservations`) désigne le passager d’une place. Ce
+modèle distingue donc l’acheteur des voyageurs et conserve les informations de
+chaque siège dans une ligne séparée.
 
 ## Répartition équilibrée
 
@@ -154,7 +155,11 @@ choix.
   administrateur ?
 - Un visiteur peut-il consulter les trajets et les prix ?
 - Un utilisateur peut-il modifier ou supprimer un client ?
-- Une commande peut-elle contenir plusieurs places et plusieurs trajets ?
+- [x] Une commande peut contenir plusieurs places, mais concerne un seul trajet.
+- [x] L’acheteur de la commande peut être distinct des passagers associés à
+  chaque place.
+- Les places d’une commande sont-elles toutes rattachées au même client, ou
+  chaque place peut-elle désigner un passager différent ?
 - Le paiement est-il dans le périmètre demandé ou reste-t-il une extension ?
 - La suppression des clients et commandes est-elle logique ou définitive ?
 - Le courriel de réinitialisation est-il configuré pour le niveau avancé ?

@@ -36,9 +36,29 @@ final class Database
         $connection->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         $connection->exec('PRAGMA foreign_keys = ON');
         $connection->exec($schema);
+        self::ajouterColonneCommandeAuxReservations($connection);
+        $connection->exec(
+            'CREATE INDEX IF NOT EXISTS idx_reservations_commande_id
+            ON reservations(commande_id)'
+        );
 
         self::$connection = $connection;
 
         return self::$connection;
+    }
+
+    private static function ajouterColonneCommandeAuxReservations(PDO $connection): void
+    {
+        $colonnes = $connection->query('PRAGMA table_info(reservations)')->fetchAll();
+        foreach ($colonnes as $colonne) {
+            if ($colonne['name'] === 'commande_id') {
+                return;
+            }
+        }
+
+        $connection->exec(
+            'ALTER TABLE reservations
+            ADD COLUMN commande_id INTEGER REFERENCES commandes(id) ON DELETE RESTRICT'
+        );
     }
 }

@@ -1,0 +1,35 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}Trajet — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <p><a href="/trajets">← Retour à la liste des trajets</a></p>
+
+    <h1>Trajet n°{{ trajet.id }}</h1>
+    <dl class="details">
+        <dt>Départ</dt>
+        <dd>{{ trajet.nom_gare_depart }} — {{ trajet.ville_depart }}</dd>
+
+        <dt>Arrivée</dt>
+        <dd>{{ trajet.nom_gare_arrivee }} — {{ trajet.ville_arrivee }}</dd>
+
+        <dt>Date de départ</dt>
+        <dd>{{ trajet.date_depart|date('d/m/Y H:i') }}</dd>
+
+        <dt>État</dt>
+        <dd>
+            {% if trajet.statut == 'planifie' %}Planifié
+            {% elseif trajet.statut == 'en_cours' %}En cours
+            {% elseif trajet.statut == 'termine' %}Terminé
+            {% elseif trajet.statut == 'annule' %}Annulé
+            {% else %}{{ trajet.statut }}
+            {% endif %}
+        </dd>
+
+        <dt>Véhicule</dt>
+        <dd>{{ trajet.immatriculation }} — {{ trajet.capacite }} places</dd>
+
+        <dt>Chauffeur</dt>
+        <dd>{{ trajet.nom_chauffeur }}</dd>
+    </dl>
+{% endblock %}
