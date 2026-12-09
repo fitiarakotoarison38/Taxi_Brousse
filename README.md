@@ -29,6 +29,13 @@ Ouvrez ensuite http://127.0.0.1:8000. Le serveur de développement sert le dossi
 - `app/Database/` : connexion SQLite
 - `database/schema.sql` : tables SQLite `gares`, `lignes`, `vehicules`, `chauffeurs`, `trajets`, `passagers`, `commandes`, `reservations` et `paiements`
 
+## Tableau de bord
+
+La page d’accueil affiche les trajets planifiés à venir, leur taux d’occupation,
+les commandes en attente, confirmées ou annulées, ainsi que les cinq prochains
+départs. Les revenus ne sont pas affichés, car le traitement des paiements reste
+à définir.
+
 ## Gestion des lignes et des trajets
 
 Ouvrez http://127.0.0.1:8000/lignes pour créer, consulter, modifier et supprimer

@@ -1,8 +1,82 @@
 {% extends "layouts/main.twig" %}
 
+{% block title %}Tableau de bord — Taxi Brousse{% endblock %}
+
 {% block content %}
-    <h1>Taxi Brousse</h1>
-    <p>Consultez les trajets et gérez les clients.</p>
-    <p><a class="button" href="/trajets">Consulter les trajets</a></p>
-    <p><a href="/clients">Gérer les clients</a></p>
+    <h1>Tableau de bord</h1>
+
+    <section aria-labelledby="titre-indicateurs">
+        <h2 id="titre-indicateurs">Activité des trajets à venir</h2>
+        <div class="indicateurs">
+            <article class="indicateur">
+                <h3>Trajets planifiés</h3>
+                <p class="indicateur-valeur">{{ indicateurs.trajets_a_venir }}</p>
+            </article>
+            <article class="indicateur">
+                <h3>Places réservées</h3>
+                <p class="indicateur-valeur">
+                    {{ indicateurs.places_reservees }} / {{ indicateurs.capacite_totale }}
+                </p>
+                {% if indicateurs.capacite_totale > 0 %}
+                    <progress value="{{ indicateurs.places_reservees }}"
+                        max="{{ indicateurs.capacite_totale }}"
+                        aria-label="Taux d’occupation des trajets à venir">
+                    </progress>
+                    <p>{{ indicateurs.taux_occupation }} % de capacité</p>
+                {% else %}
+                    <p>Aucune capacité planifiée à venir.</p>
+                {% endif %}
+            </article>
+            <article class="indicateur">
+                <h3>Commandes en attente</h3>
+                <p class="indicateur-valeur">{{ indicateurs.commandes_en_attente }}</p>
+            </article>
+            <article class="indicateur">
+                <h3>Commandes confirmées</h3>
+                <p class="indicateur-valeur">{{ indicateurs.commandes_confirmees }}</p>
+            </article>
+            <article class="indicateur">
+                <h3>Commandes annulées</h3>
+                <p class="indicateur-valeur">{{ indicateurs.commandes_annulees }}</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="section-tableau" aria-labelledby="titre-departs">
+        <div class="page-heading">
+            <h2 id="titre-departs">Prochains départs</h2>
+            <a href="/trajets">Voir tous les trajets</a>
+        </div>
+
+        {% if prochains_departs %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Départ</th>
+                            <th scope="col">Trajet</th>
+                            <th scope="col">Véhicule</th>
+                            <th scope="col">Places</th>
+                            <th scope="col">Détails</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trajet in prochains_departs %}
+                            <tr>
+                                <td>{{ trajet.date_depart|date('d/m/Y H:i') }}</td>
+                                <td>{{ trajet.ville_depart }} vers {{ trajet.ville_arrivee }}</td>
+                                <td>{{ trajet.immatriculation }}</td>
+                                <td>{{ trajet.nombre_places }} / {{ trajet.capacite }}</td>
+                                <td><a href="/trajets/{{ trajet.id }}">Voir</a></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty-state">Aucun départ planifié à venir.</p>
+        {% endif %}
+    </section>
+
+    <p><a class="button" href="/commandes">Gérer les commandes</a></p>
 {% endblock %}

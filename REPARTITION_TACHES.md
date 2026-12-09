@@ -53,7 +53,7 @@ clients, avec ses pages et ses tests.
 - [x] Réaliser la consultation des trajets et la création, la modification et
   l’annulation des commandes ou réservations.
 - [x] Ajouter à ses listes la recherche, le tri, les filtres et la pagination.
-- [ ] Concevoir le tableau de bord et choisir des indicateurs utiles à l’activité.
+- [x] Concevoir le tableau de bord et choisir des indicateurs utiles à l’activité.
 - [x] Prévoir les résultats vides, les erreurs et les confirmations dans les
   pages de lignes, trajets et commandes.
 - [x] Tester les parcours de consultation et de réservation.
@@ -165,6 +165,8 @@ choix.
   réservations; les places sont libérées.
 - La suppression des clients est-elle logique ou définitive ?
 - Le courriel de réinitialisation est-il configuré pour le niveau avancé ?
-- Quels indicateurs seront affichés au tableau de bord ?
+- [x] Le tableau de bord présente les trajets planifiés à venir, les places
+  réservées par rapport à la capacité, les commandes par état et les prochains
+  départs; les revenus sont exclus tant que le paiement n’est pas défini.
 
 

@@ -103,6 +103,31 @@
             justify-content: center;
             margin: 1.5rem 0;
         }
+        .indicateurs {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        }
+        .indicateur {
+            background: #f1f3f5;
+            border-radius: .25rem;
+            padding: 1rem;
+        }
+        .indicateur h3 {
+            font-size: 1rem;
+            margin: 0;
+        }
+        .indicateur-valeur {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: .25rem 0;
+        }
+        .indicateur progress {
+            width: 100%;
+        }
+        .section-tableau {
+            margin-top: 2rem;
+        }
         .message {
             border-radius: .25rem;
             margin: 1rem 0;
@@ -139,7 +164,7 @@
 <body>
     <header>
         <nav aria-label="Navigation principale">
-            <a href="/">Accueil</a>
+            <a href="/">Tableau de bord</a>
             <a href="/lignes">Lignes</a>
             <a href="/trajets">Trajets</a>
             <a href="/commandes">Commandes</a>
