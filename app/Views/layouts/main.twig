@@ -60,6 +60,29 @@
             margin-bottom: .75rem;
             padding: .55rem;
         }
+        .filtres {
+            align-items: end;
+            display: grid;
+            gap: .75rem;
+            grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+            margin: 1.5rem 0;
+        }
+        .filtres label {
+            display: grid;
+            gap: .25rem;
+        }
+        .filtres input,
+        .filtres select {
+            border: 1px solid #667085;
+            border-radius: .25rem;
+            font: inherit;
+            min-width: 0;
+            padding: .45rem;
+        }
+        .filtres .actions {
+            grid-column: 1 / -1;
+            justify-content: flex-start;
+        }
         .table-wrap {
             overflow-x: auto;
         }
@@ -72,6 +95,13 @@
             border-bottom: 1px solid #d5dbe3;
             padding: .7rem;
             text-align: left;
+        }
+        .pagination {
+            align-items: center;
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin: 1.5rem 0;
         }
         .message {
             border-radius: .25rem;

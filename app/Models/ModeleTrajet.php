@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Database\Database;
+use App\Support\OptionsListe;
 use PDO;
 
 class ModeleTrajet
@@ -14,9 +15,19 @@ class ModeleTrajet
         $this->connexion = Database::getConnection();
     }
 
-    public function obtenirTous(): array
+    public function obtenirTous(array $options = [], int $limite = 10, int $decalage = 0): array
     {
-        $requete = $this->connexion->query(
+        [$conditions, $parametres] = $this->construireConditionsListe($options);
+        $ordreAutorise = [
+            'date' => 'trajets.date_depart',
+            'depart' => 'gare_depart.ville COLLATE NOCASE, gare_depart.nom COLLATE NOCASE',
+            'arrivee' => 'gare_arrivee.ville COLLATE NOCASE, gare_arrivee.nom COLLATE NOCASE',
+            'vehicule' => 'vehicules.immatriculation COLLATE NOCASE',
+            'statut' => 'trajets.statut COLLATE NOCASE',
+        ];
+        $ordre = $ordreAutorise[$options['tri'] ?? 'date'] ?? $ordreAutorise['date'];
+        $sens = ($options['sens'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
+        $requete = $this->connexion->prepare(
             'SELECT
                 trajets.id,
                 trajets.date_depart,
@@ -31,10 +42,36 @@ class ModeleTrajet
             INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
             INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
             INNER JOIN vehicules ON vehicules.id = trajets.vehicule_id
-            ORDER BY trajets.date_depart, trajets.id'
+            WHERE ' . $conditions . '
+            ORDER BY ' . $ordre . ' ' . $sens . ',
+                trajets.id ' . $sens . '
+            LIMIT :limite OFFSET :decalage'
         );
+        foreach ($parametres as $nom => $valeur) {
+            $requete->bindValue($nom, $valeur);
+        }
+        $requete->bindValue(':limite', max(1, $limite), PDO::PARAM_INT);
+        $requete->bindValue(':decalage', max(0, $decalage), PDO::PARAM_INT);
+        $requete->execute();
 
         return $requete->fetchAll();
+    }
+
+    public function compterTous(array $options = []): int
+    {
+        [$conditions, $parametres] = $this->construireConditionsListe($options);
+        $requete = $this->connexion->prepare(
+            'SELECT COUNT(*)
+            FROM trajets
+            INNER JOIN lignes ON lignes.id = trajets.ligne_id
+            INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
+            INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
+            INNER JOIN vehicules ON vehicules.id = trajets.vehicule_id
+            WHERE ' . $conditions
+        );
+        $requete->execute($parametres);
+
+        return (int) $requete->fetchColumn();
     }
 
     public function obtenirParId(int $id): ?array
@@ -161,5 +198,38 @@ class ModeleTrajet
         ]);
 
         return $requete->rowCount() === 1;
+    }
+
+    private function construireConditionsListe(array $options): array
+    {
+        $conditions = [];
+        $parametres = [];
+        $recherche = $options['recherche'] ?? '';
+
+        if (is_string($recherche) && $recherche !== '') {
+            $motif = OptionsListe::motifRecherche($recherche);
+            $champs = [
+                'gare_depart.nom',
+                'gare_depart.ville',
+                'gare_arrivee.nom',
+                'gare_arrivee.ville',
+                'vehicules.immatriculation',
+            ];
+            $expressions = [];
+            foreach ($champs as $index => $champ) {
+                $nom = ':recherche_' . $index;
+                $expressions[] = $champ . ' LIKE ' . $nom . " ESCAPE '!'";
+                $parametres[$nom] = $motif;
+            }
+            $conditions[] = '(' . implode(' OR ', $expressions) . ')';
+        }
+
+        $filtre = $options['filtre'] ?? '';
+        if (in_array($filtre, ['planifie', 'en_cours', 'termine', 'annule'], true)) {
+            $conditions[] = 'trajets.statut = :statut';
+            $parametres[':statut'] = $filtre;
+        }
+
+        return [$conditions === [] ? '1 = 1' : implode(' AND ', $conditions), $parametres];
     }
 }

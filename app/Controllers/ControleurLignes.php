@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\ModeleLigne;
+use App\Support\OptionsListe;
 
 class ControleurLignes
 {
@@ -15,9 +16,27 @@ class ControleurLignes
 
     public function liste(): void
     {
+        $options = OptionsListe::normaliser(
+            \Flight::request()->query->getData(),
+            ['depart', 'arrivee'],
+            ['avec_trajets', 'sans_trajets'],
+            'depart'
+        );
+        $pagination = OptionsListe::creerPagination(
+            $options,
+            $this->modele->compterTous($options),
+            '/lignes'
+        );
+
         \Flight::render('lignes/index.twig', [
             'title' => 'Lignes — Taxi Brousse',
-            'lignes' => $this->modele->obtenirTous(),
+            'lignes' => $this->modele->obtenirTous(
+                $options,
+                $pagination['limite'],
+                $pagination['decalage']
+            ),
+            'options' => $options,
+            'pagination' => $pagination,
             'flash' => $this->prendreMessageFlash(),
         ]);
     }

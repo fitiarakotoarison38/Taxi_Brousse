@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Database\Database;
+use App\Support\OptionsListe;
 use PDO;
 
 class ModeleLigne
@@ -14,9 +15,16 @@ class ModeleLigne
         $this->connexion = Database::getConnection();
     }
 
-    public function obtenirTous(): array
+    public function obtenirTous(array $options = [], int $limite = 10, int $decalage = 0): array
     {
-        $requete = $this->connexion->query(
+        [$conditions, $parametres] = $this->construireConditionsListe($options);
+        $ordreAutorise = [
+            'depart' => 'gare_depart.ville COLLATE NOCASE, gare_depart.nom COLLATE NOCASE',
+            'arrivee' => 'gare_arrivee.ville COLLATE NOCASE, gare_arrivee.nom COLLATE NOCASE',
+        ];
+        $ordre = $ordreAutorise[$options['tri'] ?? 'depart'] ?? $ordreAutorise['depart'];
+        $sens = ($options['sens'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
+        $requete = $this->connexion->prepare(
             'SELECT
                 lignes.id,
                 gare_depart.nom AS nom_gare_depart,
@@ -29,12 +37,34 @@ class ModeleLigne
             FROM lignes
             INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
             INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
-            ORDER BY gare_depart.ville COLLATE NOCASE,
-                gare_arrivee.ville COLLATE NOCASE,
-                lignes.id'
+            WHERE ' . $conditions . '
+            ORDER BY ' . $ordre . ' ' . $sens . ',
+                lignes.id ' . $sens . '
+            LIMIT :limite OFFSET :decalage'
         );
+        foreach ($parametres as $nom => $valeur) {
+            $requete->bindValue($nom, $valeur);
+        }
+        $requete->bindValue(':limite', max(1, $limite), PDO::PARAM_INT);
+        $requete->bindValue(':decalage', max(0, $decalage), PDO::PARAM_INT);
+        $requete->execute();
 
         return $requete->fetchAll();
+    }
+
+    public function compterTous(array $options = []): int
+    {
+        [$conditions, $parametres] = $this->construireConditionsListe($options);
+        $requete = $this->connexion->prepare(
+            'SELECT COUNT(*)
+            FROM lignes
+            INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
+            INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
+            WHERE ' . $conditions
+        );
+        $requete->execute($parametres);
+
+        return (int) $requete->fetchColumn();
     }
 
     public function obtenirParId(int $id): ?array
@@ -165,6 +195,39 @@ class ModeleLigne
         $requete->execute(['id' => $id]);
 
         return $requete->fetchColumn() !== false;
+    }
+
+    private function construireConditionsListe(array $options): array
+    {
+        $conditions = [];
+        $parametres = [];
+        $recherche = $options['recherche'] ?? '';
+
+        if (is_string($recherche) && $recherche !== '') {
+            $motif = OptionsListe::motifRecherche($recherche);
+            $champs = [
+                'gare_depart.nom',
+                'gare_depart.ville',
+                'gare_arrivee.nom',
+                'gare_arrivee.ville',
+            ];
+            $expressions = [];
+            foreach ($champs as $index => $champ) {
+                $nom = ':recherche_' . $index;
+                $expressions[] = $champ . ' LIKE ' . $nom . " ESCAPE '!'";
+                $parametres[$nom] = $motif;
+            }
+            $conditions[] = '(' . implode(' OR ', $expressions) . ')';
+        }
+
+        $filtre = $options['filtre'] ?? '';
+        if ($filtre === 'avec_trajets') {
+            $conditions[] = 'EXISTS (SELECT 1 FROM trajets WHERE trajets.ligne_id = lignes.id)';
+        } elseif ($filtre === 'sans_trajets') {
+            $conditions[] = 'NOT EXISTS (SELECT 1 FROM trajets WHERE trajets.ligne_id = lignes.id)';
+        }
+
+        return [$conditions === [] ? '1 = 1' : implode(' AND ', $conditions), $parametres];
     }
 
     private function obtenirOuCreerGare(string $nom, string $ville): int

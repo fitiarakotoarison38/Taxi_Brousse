@@ -44,7 +44,7 @@ les identifiants inexistants affichent une page 404.
 
 Démarrez l’application une première fois pour créer les tables, puis ouvrez
 `database/taxi_brousse.sqlite` dans DBeaver et exécutez le script
-`database/test_data.sql`. Il ajoute trois trajets, quatre commandes et sept
+`database/seed.sql`. Il ajoute trois trajets, quatre commandes et sept
 places réservées avec leurs acheteurs et passagers. Le script peut être relancé
 sans dupliquer ces données de test. Il fournit aussi les véhicules et chauffeurs
 nécessaires pour créer des trajets.
@@ -57,6 +57,12 @@ contenir plusieurs places; l’acheteur et les passagers sont choisis séparéme
 L’annulation conserve la commande et ses réservations dans l’historique, tout
 en libérant les places. Les commandes ayant un paiement effectué ne peuvent pas
 être modifiées ou annulées.
+
+## Recherche et navigation des listes
+
+Les listes des lignes, trajets et commandes proposent une recherche, des filtres
+et un tri croissant ou décroissant. Les résultats sont chargés côté serveur par
+pages de dix éléments; les critères restent conservés lors du changement de page.
 
 ## Gestion des clients
 

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\ModeleCommande;
+use App\Support\OptionsListe;
 use DomainException;
 
 class ControleurCommandes
@@ -16,9 +17,28 @@ class ControleurCommandes
 
     public function liste(): void
     {
+        $options = OptionsListe::normaliser(
+            \Flight::request()->query->getData(),
+            ['date', 'depart', 'acheteur', 'statut', 'places'],
+            ['en_attente', 'confirmee', 'annulee'],
+            'date',
+            'desc'
+        );
+        $pagination = OptionsListe::creerPagination(
+            $options,
+            $this->modele->compterTous($options),
+            '/commandes'
+        );
+
         \Flight::render('commandes/index.twig', [
             'title' => 'Commandes — Taxi Brousse',
-            'commandes' => $this->modele->obtenirTous(),
+            'commandes' => $this->modele->obtenirTous(
+                $options,
+                $pagination['limite'],
+                $pagination['decalage']
+            ),
+            'options' => $options,
+            'pagination' => $pagination,
             'flash' => $this->prendreMessageFlash(),
         ]);
     }

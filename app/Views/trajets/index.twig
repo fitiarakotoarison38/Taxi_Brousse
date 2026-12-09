@@ -15,6 +15,43 @@
         <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
     {% endif %}
 
+    <form class="filtres" method="get" action="/trajets">
+        <label for="recherche-trajets">Rechercher
+            <input id="recherche-trajets" type="search" name="q" maxlength="100"
+                value="{{ options.recherche }}" placeholder="Gare, ville ou véhicule">
+        </label>
+        <label for="filtre-trajets">État
+            <select id="filtre-trajets" name="filtre">
+                <option value="">Tous les états</option>
+                <option value="planifie" {% if options.filtre == 'planifie' %}selected{% endif %}>Planifié</option>
+                <option value="en_cours" {% if options.filtre == 'en_cours' %}selected{% endif %}>En cours</option>
+                <option value="termine" {% if options.filtre == 'termine' %}selected{% endif %}>Terminé</option>
+                <option value="annule" {% if options.filtre == 'annule' %}selected{% endif %}>Annulé</option>
+            </select>
+        </label>
+        <label for="tri-trajets">Trier par
+            <select id="tri-trajets" name="tri">
+                <option value="date" {% if options.tri == 'date' %}selected{% endif %}>Date de départ</option>
+                <option value="depart" {% if options.tri == 'depart' %}selected{% endif %}>Départ</option>
+                <option value="arrivee" {% if options.tri == 'arrivee' %}selected{% endif %}>Arrivée</option>
+                <option value="vehicule" {% if options.tri == 'vehicule' %}selected{% endif %}>Véhicule</option>
+                <option value="statut" {% if options.tri == 'statut' %}selected{% endif %}>État</option>
+            </select>
+        </label>
+        <label for="sens-trajets">Ordre
+            <select id="sens-trajets" name="sens">
+                <option value="asc" {% if options.sens == 'asc' %}selected{% endif %}>Croissant</option>
+                <option value="desc" {% if options.sens == 'desc' %}selected{% endif %}>Décroissant</option>
+            </select>
+        </label>
+        <div class="actions">
+            <button class="button" type="submit">Appliquer</button>
+            <a href="/trajets">Réinitialiser</a>
+        </div>
+    </form>
+
+    <p>{{ pagination.total }} résultat{% if pagination.total != 1 %}s{% endif %}</p>
+
     {% if trajets %}
         <div class="table-wrap">
             <table>
@@ -51,8 +88,24 @@
         </div>
     {% else %}
         <p class="empty-state">
-            Aucun trajet n’est enregistré. Vérifiez qu’une ligne, un véhicule et
-            un chauffeur existent avant d’en créer un.
+            {% if options.recherche or options.filtre %}
+                Aucun trajet ne correspond aux critères choisis.
+            {% else %}
+                Aucun trajet n’est enregistré. Vérifiez qu’une ligne, un véhicule et
+                un chauffeur existent avant d’en créer un.
+            {% endif %}
         </p>
+    {% endif %}
+
+    {% if pagination.total > 0 %}
+        <nav class="pagination" aria-label="Pagination des trajets">
+            {% if pagination.url_precedente %}
+                <a href="{{ pagination.url_precedente }}">Précédent</a>
+            {% endif %}
+            <span>Page {{ pagination.page }} sur {{ pagination.nombre_pages }}</span>
+            {% if pagination.url_suivante %}
+                <a href="{{ pagination.url_suivante }}">Suivant</a>
+            {% endif %}
+        </nav>
     {% endif %}
 {% endblock %}

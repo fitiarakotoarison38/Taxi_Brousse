@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Database\Database;
+use App\Support\OptionsListe;
 use DomainException;
 use PDO;
 
@@ -15,9 +16,19 @@ class ModeleCommande
         $this->connexion = Database::getConnection();
     }
 
-    public function obtenirTous(): array
+    public function obtenirTous(array $options = [], int $limite = 10, int $decalage = 0): array
     {
-        $requete = $this->connexion->query(
+        [$conditions, $parametres] = $this->construireConditionsListe($options);
+        $ordreAutorise = [
+            'date' => 'commandes.date_commande',
+            'depart' => 'trajets.date_depart',
+            'acheteur' => 'acheteur.nom COLLATE NOCASE',
+            'statut' => 'commandes.statut COLLATE NOCASE',
+            'places' => 'nombre_places',
+        ];
+        $ordre = $ordreAutorise[$options['tri'] ?? 'date'] ?? $ordreAutorise['date'];
+        $sens = ($options['sens'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
+        $requete = $this->connexion->prepare(
             'SELECT
                 commandes.id,
                 commandes.statut,
@@ -37,11 +48,38 @@ class ModeleCommande
             INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
             INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
             LEFT JOIN reservations ON reservations.commande_id = commandes.id
+            WHERE ' . $conditions . '
             GROUP BY commandes.id
-            ORDER BY commandes.date_commande DESC, commandes.id DESC'
+            ORDER BY ' . $ordre . ' ' . $sens . ',
+                commandes.id ' . $sens . '
+            LIMIT :limite OFFSET :decalage'
         );
+        foreach ($parametres as $nom => $valeur) {
+            $requete->bindValue($nom, $valeur);
+        }
+        $requete->bindValue(':limite', max(1, $limite), PDO::PARAM_INT);
+        $requete->bindValue(':decalage', max(0, $decalage), PDO::PARAM_INT);
+        $requete->execute();
 
         return $requete->fetchAll();
+    }
+
+    public function compterTous(array $options = []): int
+    {
+        [$conditions, $parametres] = $this->construireConditionsListe($options);
+        $requete = $this->connexion->prepare(
+            'SELECT COUNT(*)
+            FROM commandes
+            INNER JOIN passagers AS acheteur ON acheteur.id = commandes.acheteur_id
+            INNER JOIN trajets ON trajets.id = commandes.trajet_id
+            INNER JOIN lignes ON lignes.id = trajets.ligne_id
+            INNER JOIN gares AS gare_depart ON gare_depart.id = lignes.gare_depart_id
+            INNER JOIN gares AS gare_arrivee ON gare_arrivee.id = lignes.gare_arrivee_id
+            WHERE ' . $conditions
+        );
+        $requete->execute($parametres);
+
+        return (int) $requete->fetchColumn();
     }
 
     public function obtenirParId(int $id): ?array
@@ -425,5 +463,38 @@ class ModeleCommande
                 'Cette commande contient un paiement effectué et ne peut pas être modifiée ou annulée.'
             );
         }
+    }
+
+    private function construireConditionsListe(array $options): array
+    {
+        $conditions = [];
+        $parametres = [];
+        $recherche = $options['recherche'] ?? '';
+
+        if (is_string($recherche) && $recherche !== '') {
+            $motif = OptionsListe::motifRecherche($recherche);
+            $champs = [
+                'acheteur.nom',
+                'gare_depart.nom',
+                'gare_depart.ville',
+                'gare_arrivee.nom',
+                'gare_arrivee.ville',
+            ];
+            $expressions = [];
+            foreach ($champs as $index => $champ) {
+                $nom = ':recherche_' . $index;
+                $expressions[] = $champ . ' LIKE ' . $nom . " ESCAPE '!'";
+                $parametres[$nom] = $motif;
+            }
+            $conditions[] = '(' . implode(' OR ', $expressions) . ')';
+        }
+
+        $filtre = $options['filtre'] ?? '';
+        if (in_array($filtre, ['en_attente', 'confirmee', 'annulee'], true)) {
+            $conditions[] = 'commandes.statut = :statut';
+            $parametres[':statut'] = $filtre;
+        }
+
+        return [$conditions === [] ? '1 = 1' : implode(' AND ', $conditions), $parametres];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\ModeleTrajet;
+use App\Support\OptionsListe;
 use DateTimeImmutable;
 
 class ControleurTrajets
@@ -18,9 +19,27 @@ class ControleurTrajets
 
     public function liste(): void
     {
+        $options = OptionsListe::normaliser(
+            \Flight::request()->query->getData(),
+            ['date', 'depart', 'arrivee', 'vehicule', 'statut'],
+            ['planifie', 'en_cours', 'termine', 'annule'],
+            'date'
+        );
+        $pagination = OptionsListe::creerPagination(
+            $options,
+            $this->modele->compterTous($options),
+            '/trajets'
+        );
+
         \Flight::render('trajets/index.twig', [
             'title' => 'Trajets — Taxi Brousse',
-            'trajets' => $this->modele->obtenirTous(),
+            'trajets' => $this->modele->obtenirTous(
+                $options,
+                $pagination['limite'],
+                $pagination['decalage']
+            ),
+            'options' => $options,
+            'pagination' => $pagination,
             'flash' => $this->prendreMessageFlash(),
         ]);
     }

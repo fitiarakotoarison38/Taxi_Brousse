@@ -52,7 +52,7 @@ clients, avec ses pages et ses tests.
 - [x] Réaliser les pages et la logique de gestion des lignes et des trajets.
 - [x] Réaliser la consultation des trajets et la création, la modification et
   l’annulation des commandes ou réservations.
-- [ ] Ajouter à ses listes la recherche, le tri, les filtres et la pagination.
+- [x] Ajouter à ses listes la recherche, le tri, les filtres et la pagination.
 - [ ] Concevoir le tableau de bord et choisir des indicateurs utiles à l’activité.
 - [x] Prévoir les résultats vides, les erreurs et les confirmations dans les
   pages de lignes, trajets et commandes.

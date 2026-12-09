@@ -15,6 +15,42 @@
         <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
     {% endif %}
 
+    <form class="filtres" method="get" action="/lignes">
+        <label for="recherche-lignes">Rechercher
+            <input id="recherche-lignes" type="search" name="q" maxlength="100"
+                value="{{ options.recherche }}" placeholder="Gare ou ville">
+        </label>
+        <label for="filtre-lignes">Utilisation
+            <select id="filtre-lignes" name="filtre">
+                <option value="">Toutes les lignes</option>
+                <option value="avec_trajets" {% if options.filtre == 'avec_trajets' %}selected{% endif %}>
+                    Avec trajets
+                </option>
+                <option value="sans_trajets" {% if options.filtre == 'sans_trajets' %}selected{% endif %}>
+                    Sans trajets
+                </option>
+            </select>
+        </label>
+        <label for="tri-lignes">Trier par
+            <select id="tri-lignes" name="tri">
+                <option value="depart" {% if options.tri == 'depart' %}selected{% endif %}>Départ</option>
+                <option value="arrivee" {% if options.tri == 'arrivee' %}selected{% endif %}>Arrivée</option>
+            </select>
+        </label>
+        <label for="sens-lignes">Ordre
+            <select id="sens-lignes" name="sens">
+                <option value="asc" {% if options.sens == 'asc' %}selected{% endif %}>Croissant</option>
+                <option value="desc" {% if options.sens == 'desc' %}selected{% endif %}>Décroissant</option>
+            </select>
+        </label>
+        <div class="actions">
+            <button class="button" type="submit">Appliquer</button>
+            <a href="/lignes">Réinitialiser</a>
+        </div>
+    </form>
+
+    <p>{{ pagination.total }} résultat{% if pagination.total != 1 %}s{% endif %}</p>
+
     {% if lignes %}
         <div class="table-wrap">
             <table>
@@ -37,6 +73,24 @@
             </table>
         </div>
     {% else %}
-        <p class="empty-state">Aucune ligne n’est enregistrée pour le moment.</p>
+        <p class="empty-state">
+            {% if options.recherche or options.filtre %}
+                Aucune ligne ne correspond aux critères choisis.
+            {% else %}
+                Aucune ligne n’est enregistrée pour le moment.
+            {% endif %}
+        </p>
+    {% endif %}
+
+    {% if pagination.total > 0 %}
+        <nav class="pagination" aria-label="Pagination des lignes">
+            {% if pagination.url_precedente %}
+                <a href="{{ pagination.url_precedente }}">Précédent</a>
+            {% endif %}
+            <span>Page {{ pagination.page }} sur {{ pagination.nombre_pages }}</span>
+            {% if pagination.url_suivante %}
+                <a href="{{ pagination.url_suivante }}">Suivant</a>
+            {% endif %}
+        </nav>
     {% endif %}
 {% endblock %}
