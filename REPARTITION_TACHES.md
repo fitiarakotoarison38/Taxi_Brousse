@@ -57,7 +57,7 @@ clients, avec ses pages et ses tests.
 - [x] Prévoir les résultats vides, les erreurs et les confirmations dans les
   pages de lignes, trajets et commandes.
 - [x] Tester les parcours de consultation et de réservation.
-- [ ] En niveau avancé, étudier l’historique des commandes et la corbeille.
+- [x] En niveau avancé, étudier l’historique des commandes et la corbeille.
 
 **Livrable du binôme B :** gestion complète des lignes, trajets et commandes,
 avec ses pages, ses listes et ses tests.
@@ -163,6 +163,8 @@ choix.
 - Le paiement est-il dans le périmètre demandé ou reste-t-il une extension ?
 - [x] Les commandes sont annulées logiquement et conservées avec leurs
   réservations; les places sont libérées.
+- [x] La corbeille des commandes est réversible; restaurer une commande réactive
+  ses places seulement si elles sont encore disponibles.
 - La suppression des clients est-elle logique ou définitive ?
 - Le courriel de réinitialisation est-il configuré pour le niveau avancé ?
 - [x] Le tableau de bord présente les trajets planifiés à venir, les places

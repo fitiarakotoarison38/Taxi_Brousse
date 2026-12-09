@@ -17,27 +17,68 @@ class ControleurCommandes
 
     public function liste(): void
     {
+        $this->afficherListe();
+    }
+
+    public function historique(): void
+    {
+        $this->afficherListe(true);
+    }
+
+    public function corbeille(): void
+    {
+        $this->afficherListe(false, true);
+    }
+
+    private function afficherListe(bool $historique = false, bool $corbeille = false): void
+    {
+        $filtresAutorises = $historique || $corbeille
+            ? []
+            : ['en_attente', 'confirmee', 'annulee'];
         $options = OptionsListe::normaliser(
             \Flight::request()->query->getData(),
             ['date', 'depart', 'acheteur', 'statut', 'places'],
-            ['en_attente', 'confirmee', 'annulee'],
+            $filtresAutorises,
             'date',
             'desc'
         );
+        if ($historique) {
+            $options['filtre'] = 'annulee';
+        }
+        $chemin = $corbeille
+            ? '/commandes/corbeille'
+            : ($historique ? '/commandes/historique' : '/commandes');
         $pagination = OptionsListe::creerPagination(
             $options,
-            $this->modele->compterTous($options),
-            '/commandes'
+            $this->modele->compterTous($options, $corbeille),
+            $chemin
+        );
+        $commandes = $this->modele->obtenirTous(
+            $options,
+            $pagination['limite'],
+            $pagination['decalage'],
+            $corbeille
         );
 
+        if ($corbeille) {
+            \Flight::render('commandes/corbeille.twig', [
+                'title' => 'Corbeille des commandes — Taxi Brousse',
+                'commandes' => $commandes,
+                'options' => $options,
+                'pagination' => $pagination,
+                'jeton_csrf' => $this->obtenirJetonCsrf(),
+                'flash' => $this->prendreMessageFlash(),
+            ]);
+            return;
+        }
+
         \Flight::render('commandes/index.twig', [
-            'title' => 'Commandes — Taxi Brousse',
-            'commandes' => $this->modele->obtenirTous(
-                $options,
-                $pagination['limite'],
-                $pagination['decalage']
-            ),
+            'title' => $historique
+                ? 'Historique des commandes — Taxi Brousse'
+                : 'Commandes — Taxi Brousse',
             'options' => $options,
+            'commandes' => $commandes,
+            'historique' => $historique,
             'pagination' => $pagination,
             'flash' => $this->prendreMessageFlash(),
         ]);
@@ -208,6 +249,46 @@ class ControleurCommandes
         }
 
         $this->definirMessageFlash('succes', 'La commande a été annulée.');
+        \Flight::redirect('/commandes/' . $commande['id']);
+    }
+
+    public function mettreEnCorbeille(string $id): void
+    {
+        $this->verifierJetonCsrf();
+        $commande = $this->trouverCommande($id);
+        if ($commande === null) {
+            return;
+        }
+
+        try {
+            $this->modele->mettreEnCorbeille($commande['id']);
+        } catch (DomainException $erreur) {
+            $this->definirMessageFlash('erreur', $erreur->getMessage());
+            \Flight::redirect('/commandes/' . $commande['id']);
+            return;
+        }
+
+        $this->definirMessageFlash('succes', 'La commande a été déplacée dans la corbeille.');
+        \Flight::redirect('/commandes/corbeille');
+    }
+
+    public function restaurer(string $id): void
+    {
+        $this->verifierJetonCsrf();
+        $commande = $this->trouverCommande($id);
+        if ($commande === null) {
+            return;
+        }
+
+        try {
+            $this->modele->restaurer($commande['id']);
+        } catch (DomainException $erreur) {
+            $this->definirMessageFlash('erreur', $erreur->getMessage());
+            \Flight::redirect('/commandes/' . $commande['id']);
+            return;
+        }
+
+        $this->definirMessageFlash('succes', 'La commande a été restaurée.');
         \Flight::redirect('/commandes/' . $commande['id']);
     }
 

@@ -47,7 +47,11 @@ CREATE TABLE IF NOT EXISTS commandes (
     trajet_id INTEGER NOT NULL REFERENCES trajets(id) ON DELETE RESTRICT,
     statut TEXT NOT NULL DEFAULT 'en_attente'
         CHECK (statut IN ('en_attente', 'confirmee', 'annulee')),
-    date_commande TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    date_commande TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    supprimee_le TEXT,
+    statut_avant_corbeille TEXT
+        CHECK (statut_avant_corbeille IS NULL
+            OR statut_avant_corbeille IN ('en_attente', 'confirmee', 'annulee'))
 );
 
 CREATE TABLE IF NOT EXISTS reservations (
@@ -58,7 +62,10 @@ CREATE TABLE IF NOT EXISTS reservations (
     numero_place INTEGER NOT NULL CHECK (numero_place > 0),
     statut TEXT NOT NULL DEFAULT 'en_attente'
         CHECK (statut IN ('en_attente', 'confirmee', 'annulee')),
-    date_reservation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    date_reservation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    statut_avant_corbeille TEXT
+        CHECK (statut_avant_corbeille IS NULL
+            OR statut_avant_corbeille IN ('en_attente', 'confirmee', 'annulee'))
 );
 
 CREATE TABLE IF NOT EXISTS paiements (

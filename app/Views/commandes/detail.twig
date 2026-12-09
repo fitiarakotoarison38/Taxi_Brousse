@@ -3,7 +3,13 @@
 {% block title %}Commande n°{{ commande.id }} — Taxi Brousse{% endblock %}
 
 {% block content %}
-    <p><a href="/commandes">← Retour aux commandes</a></p>
+    <p>
+        {% if commande.supprimee_le is not null %}
+            <a href="/commandes/corbeille">← Retour à la corbeille</a>
+        {% else %}
+            <a href="/commandes">← Retour aux commandes</a>
+        {% endif %}
+    </p>
 
     {% if flash %}
         <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
@@ -31,6 +37,18 @@
             {% else %}{{ commande.statut }}
             {% endif %}
         </dd>
+
+        {% if commande.supprimee_le is not null %}
+            <dt>Dans la corbeille depuis</dt>
+            <dd>{{ commande.supprimee_le|date('d/m/Y H:i') }}</dd>
+            <dt>État avant la mise en corbeille</dt>
+            <dd>
+                {% if commande.statut_avant_corbeille == 'en_attente' %}En attente
+                {% elseif commande.statut_avant_corbeille == 'confirmee' %}Confirmée
+                {% else %}Annulée
+                {% endif %}
+            </dd>
+        {% endif %}
     </dl>
 
     <h2>Places</h2>
@@ -65,13 +83,27 @@
         <p class="empty-state">Cette commande ne contient aucune place.</p>
     {% endif %}
 
-    {% if commande.statut != 'annulee' %}
+    {% if commande.supprimee_le is not null %}
         <div class="actions">
-            <a class="button" href="/commandes/{{ commande.id }}/modifier">Modifier</a>
-            <form action="/commandes/{{ commande.id }}/annuler" method="post"
-                onsubmit="return confirm('Voulez-vous vraiment annuler cette commande ?');">
+            <form action="/commandes/{{ commande.id }}/restaurer" method="post">
                 <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
-                <button class="button button-danger" type="submit">Annuler la commande</button>
+                <button class="button" type="submit">Restaurer la commande</button>
+            </form>
+        </div>
+    {% else %}
+        <div class="actions">
+            {% if commande.statut != 'annulee' %}
+                <a class="button" href="/commandes/{{ commande.id }}/modifier">Modifier</a>
+                <form action="/commandes/{{ commande.id }}/annuler" method="post"
+                    onsubmit="return confirm('Voulez-vous vraiment annuler cette commande ?');">
+                    <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+                    <button class="button button-danger" type="submit">Annuler la commande</button>
+                </form>
+            {% endif %}
+            <form action="/commandes/{{ commande.id }}/corbeille" method="post"
+                onsubmit="return confirm('Déplacer cette commande dans la corbeille ? Les places seront libérées.');">
+                <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+                <button class="button button-danger" type="submit">Mettre à la corbeille</button>
             </form>
         </div>
     {% endif %}

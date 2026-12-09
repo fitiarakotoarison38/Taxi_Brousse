@@ -1,0 +1,107 @@
+{% extends "layouts/main.twig" %}
+
+{% block title %}Corbeille des commandes — Taxi Brousse{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <h1>Corbeille des commandes</h1>
+            <p>Les places des commandes supprimées sont libérées. La restauration vérifie leur disponibilité.</p>
+        </div>
+        <div class="actions">
+            <a href="/commandes">Toutes les commandes</a>
+            <a href="/commandes/historique">Historique</a>
+        </div>
+    </div>
+
+    {% if flash %}
+        <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
+    {% endif %}
+
+    <form class="filtres" method="get" action="/commandes/corbeille">
+        <label for="recherche-corbeille">Rechercher
+            <input id="recherche-corbeille" type="search" name="q" maxlength="100"
+                value="{{ options.recherche }}" placeholder="Acheteur, gare ou ville">
+        </label>
+        <label for="tri-corbeille">Trier par
+            <select id="tri-corbeille" name="tri">
+                <option value="date" {% if options.tri == 'date' %}selected{% endif %}>Date de mise en corbeille</option>
+                <option value="depart" {% if options.tri == 'depart' %}selected{% endif %}>Date de départ</option>
+                <option value="acheteur" {% if options.tri == 'acheteur' %}selected{% endif %}>Acheteur</option>
+                <option value="statut" {% if options.tri == 'statut' %}selected{% endif %}>État d’origine</option>
+            </select>
+        </label>
+        <label for="sens-corbeille">Ordre
+            <select id="sens-corbeille" name="sens">
+                <option value="asc" {% if options.sens == 'asc' %}selected{% endif %}>Croissant</option>
+                <option value="desc" {% if options.sens == 'desc' %}selected{% endif %}>Décroissant</option>
+            </select>
+        </label>
+        <div class="actions">
+            <button class="button" type="submit">Appliquer</button>
+            <a href="/commandes/corbeille">Réinitialiser</a>
+        </div>
+    </form>
+
+    <p>{{ pagination.total }} résultat{% if pagination.total != 1 %}s{% endif %}</p>
+
+    {% if commandes %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Acheteur</th>
+                        <th scope="col">Trajet</th>
+                        <th scope="col">Départ</th>
+                        <th scope="col">État avant suppression</th>
+                        <th scope="col">Dans la corbeille depuis</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for commande in commandes %}
+                        <tr>
+                            <td>{{ commande.nom_acheteur }}</td>
+                            <td>{{ commande.ville_depart }} vers {{ commande.ville_arrivee }}</td>
+                            <td>{{ commande.date_depart|date('d/m/Y H:i') }}</td>
+                            <td>
+                                {% if commande.statut_avant_corbeille == 'en_attente' %}En attente
+                                {% elseif commande.statut_avant_corbeille == 'confirmee' %}Confirmée
+                                {% else %}Annulée
+                                {% endif %}
+                            </td>
+                            <td>{{ commande.supprimee_le|date('d/m/Y H:i') }}</td>
+                            <td>
+                                <a href="/commandes/{{ commande.id }}">Détails</a>
+                                <form action="/commandes/{{ commande.id }}/restaurer" method="post">
+                                    <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+                                    <button class="button" type="submit">Restaurer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-state">
+            {% if options.recherche %}
+                Aucune commande de la corbeille ne correspond à la recherche.
+            {% else %}
+                La corbeille est vide.
+            {% endif %}
+        </p>
+    {% endif %}
+
+    {% if pagination.total > 0 %}
+        <nav class="pagination" aria-label="Pagination de la corbeille">
+            {% if pagination.url_precedente %}
+                <a href="{{ pagination.url_precedente }}">Précédent</a>
+            {% endif %}
+            <span>Page {{ pagination.page }} sur {{ pagination.nombre_pages }}</span>
+            {% if pagination.url_suivante %}
+                <a href="{{ pagination.url_suivante }}">Suivant</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

@@ -62,8 +62,12 @@ Ouvrez http://127.0.0.1:8000/commandes pour consulter les commandes, en créer,
 les modifier ou les annuler. Une commande porte sur un seul trajet et peut
 contenir plusieurs places; l’acheteur et les passagers sont choisis séparément.
 L’annulation conserve la commande et ses réservations dans l’historique, tout
-en libérant les places. Les commandes ayant un paiement effectué ne peuvent pas
-être modifiées ou annulées.
+en libérant les places. La page `/commandes/historique` regroupe les commandes
+annulées; `/commandes/corbeille` permet de retrouver les commandes mises à la
+corbeille et de les restaurer. La mise en corbeille libère les places et
+conserve les états précédents; la restauration réactive les places seulement
+si elles sont toujours disponibles. Une commande avec un paiement effectué ne
+peut pas être modifiée, annulée, mise à la corbeille ou restaurée.
 
 ## Recherche et navigation des listes
 

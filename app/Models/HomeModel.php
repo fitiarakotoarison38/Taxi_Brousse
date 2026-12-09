@@ -39,13 +39,19 @@ class HomeModel
                         AND reservations.statut <> \'annulee\'
                 ) AS places_reservees,
                 (
-                    SELECT COUNT(*) FROM commandes WHERE statut = \'en_attente\'
+                    SELECT COUNT(*)
+                    FROM commandes
+                    WHERE statut = \'en_attente\' AND supprimee_le IS NULL
                 ) AS commandes_en_attente,
                 (
-                    SELECT COUNT(*) FROM commandes WHERE statut = \'confirmee\'
+                    SELECT COUNT(*)
+                    FROM commandes
+                    WHERE statut = \'confirmee\' AND supprimee_le IS NULL
                 ) AS commandes_confirmees,
                 (
-                    SELECT COUNT(*) FROM commandes WHERE statut = \'annulee\'
+                    SELECT COUNT(*)
+                    FROM commandes
+                    WHERE statut = \'annulee\' AND supprimee_le IS NULL
                 ) AS commandes_annulees'
         );
         $requete->execute([

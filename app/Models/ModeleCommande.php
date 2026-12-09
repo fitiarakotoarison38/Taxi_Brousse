@@ -16,14 +16,24 @@ class ModeleCommande
         $this->connexion = Database::getConnection();
     }
 
-    public function obtenirTous(array $options = [], int $limite = 10, int $decalage = 0): array
+    public function obtenirTous(
+        array $options = [],
+        int $limite = 10,
+        int $decalage = 0,
+        bool $corbeille = false
+    ): array
     {
         [$conditions, $parametres] = $this->construireConditionsListe($options);
+        $conditions .= $corbeille
+            ? ' AND commandes.supprimee_le IS NOT NULL'
+            : ' AND commandes.supprimee_le IS NULL';
         $ordreAutorise = [
-            'date' => 'commandes.date_commande',
+            'date' => $corbeille ? 'commandes.supprimee_le' : 'commandes.date_commande',
             'depart' => 'trajets.date_depart',
             'acheteur' => 'acheteur.nom COLLATE NOCASE',
-            'statut' => 'commandes.statut COLLATE NOCASE',
+            'statut' => $corbeille
+                ? 'commandes.statut_avant_corbeille COLLATE NOCASE'
+                : 'commandes.statut COLLATE NOCASE',
             'places' => 'nombre_places',
         ];
         $ordre = $ordreAutorise[$options['tri'] ?? 'date'] ?? $ordreAutorise['date'];
@@ -33,6 +43,8 @@ class ModeleCommande
                 commandes.id,
                 commandes.statut,
                 commandes.date_commande,
+                commandes.supprimee_le,
+                commandes.statut_avant_corbeille,
                 acheteur.nom AS nom_acheteur,
                 trajets.date_depart,
                 gare_depart.ville AS ville_depart,
@@ -64,9 +76,12 @@ class ModeleCommande
         return $requete->fetchAll();
     }
 
-    public function compterTous(array $options = []): int
+    public function compterTous(array $options = [], bool $corbeille = false): int
     {
         [$conditions, $parametres] = $this->construireConditionsListe($options);
+        $conditions .= $corbeille
+            ? ' AND commandes.supprimee_le IS NOT NULL'
+            : ' AND commandes.supprimee_le IS NULL';
         $requete = $this->connexion->prepare(
             'SELECT COUNT(*)
             FROM commandes
@@ -91,6 +106,8 @@ class ModeleCommande
                 commandes.trajet_id,
                 commandes.statut,
                 commandes.date_commande,
+                commandes.supprimee_le,
+                commandes.statut_avant_corbeille,
                 acheteur.nom AS nom_acheteur,
                 trajets.date_depart,
                 trajets.statut AS statut_trajet,
@@ -280,6 +297,111 @@ class ModeleCommande
 
             $requete = $this->connexion->prepare(
                 'UPDATE commandes SET statut = \'annulee\' WHERE id = :id'
+            );
+            $requete->execute(['id' => $id]);
+            $this->connexion->commit();
+        } finally {
+            if ($this->connexion->inTransaction()) {
+                $this->connexion->rollBack();
+            }
+        }
+    }
+
+    public function mettreEnCorbeille(int $id): void
+    {
+        $this->connexion->beginTransaction();
+        try {
+            $requete = $this->connexion->prepare(
+                'SELECT statut, supprimee_le FROM commandes WHERE id = :id'
+            );
+            $requete->execute(['id' => $id]);
+            $commande = $requete->fetch();
+            if ($commande === false) {
+                throw new DomainException('La commande demandée n’existe pas.');
+            }
+            if ($commande['supprimee_le'] !== null) {
+                throw new DomainException('Cette commande se trouve déjà dans la corbeille.');
+            }
+            $this->verifierAbsencePaiement($id);
+
+            $requete = $this->connexion->prepare(
+                'UPDATE reservations
+                SET statut_avant_corbeille = statut,
+                    statut = \'annulee\'
+                WHERE commande_id = :commande_id'
+            );
+            $requete->execute(['commande_id' => $id]);
+
+            $requete = $this->connexion->prepare(
+                'UPDATE commandes
+                SET statut_avant_corbeille = statut,
+                    statut = \'annulee\',
+                    supprimee_le = CURRENT_TIMESTAMP
+                WHERE id = :id'
+            );
+            $requete->execute(['id' => $id]);
+            $this->connexion->commit();
+        } finally {
+            if ($this->connexion->inTransaction()) {
+                $this->connexion->rollBack();
+            }
+        }
+    }
+
+    public function restaurer(int $id): void
+    {
+        $this->connexion->beginTransaction();
+        try {
+            $requete = $this->connexion->prepare(
+                'SELECT trajet_id, statut_avant_corbeille
+                FROM commandes
+                WHERE id = :id AND supprimee_le IS NOT NULL'
+            );
+            $requete->execute(['id' => $id]);
+            $commande = $requete->fetch();
+            if ($commande === false) {
+                throw new DomainException('La commande demandée n’est pas dans la corbeille.');
+            }
+            if (!in_array($commande['statut_avant_corbeille'], ['en_attente', 'confirmee', 'annulee'], true)) {
+                throw new DomainException('L’état d’origine de cette commande est invalide.');
+            }
+            $this->verifierAbsencePaiement($id);
+
+            if ($commande['statut_avant_corbeille'] !== 'annulee') {
+                $trajet = $this->obtenirTrajetCommandable((int) $commande['trajet_id']);
+                $requete = $this->connexion->prepare(
+                    'SELECT numero_place, passager_id
+                    FROM reservations
+                    WHERE commande_id = :commande_id
+                        AND statut_avant_corbeille <> \'annulee\''
+                );
+                $requete->execute(['commande_id' => $id]);
+                $places = $requete->fetchAll();
+                if ($places === []) {
+                    throw new DomainException('Aucune place active n’est disponible pour restaurer cette commande.');
+                }
+                $this->validerPlaces(
+                    (int) $commande['trajet_id'],
+                    (int) $trajet['capacite'],
+                    $places,
+                    $id
+                );
+            }
+
+            $requete = $this->connexion->prepare(
+                'UPDATE reservations
+                SET statut = COALESCE(statut_avant_corbeille, \'annulee\'),
+                    statut_avant_corbeille = NULL
+                WHERE commande_id = :commande_id'
+            );
+            $requete->execute(['commande_id' => $id]);
+
+            $requete = $this->connexion->prepare(
+                'UPDATE commandes
+                SET statut = statut_avant_corbeille,
+                    statut_avant_corbeille = NULL,
+                    supprimee_le = NULL
+                WHERE id = :id'
             );
             $requete->execute(['id' => $id]);
             $this->connexion->commit();

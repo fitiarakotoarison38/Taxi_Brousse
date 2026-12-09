@@ -1,39 +1,60 @@
 {% extends "layouts/main.twig" %}
 
-{% block title %}Commandes — Taxi Brousse{% endblock %}
+{% block title %}
+    {% if historique %}Historique des commandes — Taxi Brousse{% else %}Commandes — Taxi Brousse{% endif %}
+{% endblock %}
 
 {% block content %}
     <div class="page-heading">
         <div>
-            <h1>Commandes</h1>
-            <p>Consultez les commandes et les places réservées.</p>
+            <h1>{% if historique %}Historique des commandes{% else %}Commandes{% endif %}</h1>
+            <p>
+                {% if historique %}
+                    Retrouvez les commandes annulées et conservées dans l’historique.
+                {% else %}
+                    Consultez les commandes et les places réservées.
+                {% endif %}
+            </p>
         </div>
-        <a class="button" href="/commandes/nouveau">Créer une commande</a>
+        <div class="actions">
+            {% if historique %}
+                <a href="/commandes">Toutes les commandes</a>
+            {% else %}
+                <a href="/commandes/historique">Historique</a>
+            {% endif %}
+            <a href="/commandes/corbeille">Corbeille</a>
+            {% if not historique %}
+                <a class="button" href="/commandes/nouveau">Créer une commande</a>
+            {% endif %}
+        </div>
     </div>
 
     {% if flash %}
         <p class="message message-{{ flash.type }}" role="status">{{ flash.message }}</p>
     {% endif %}
 
-    <form class="filtres" method="get" action="/commandes">
+    <form class="filtres" method="get"
+        action="{% if historique %}/commandes/historique{% else %}/commandes{% endif %}">
         <label for="recherche-commandes">Rechercher
             <input id="recherche-commandes" type="search" name="q" maxlength="100"
                 value="{{ options.recherche }}" placeholder="Acheteur, gare ou ville">
         </label>
-        <label for="filtre-commandes">État
-            <select id="filtre-commandes" name="filtre">
-                <option value="">Tous les états</option>
-                <option value="en_attente" {% if options.filtre == 'en_attente' %}selected{% endif %}>
-                    En attente
-                </option>
-                <option value="confirmee" {% if options.filtre == 'confirmee' %}selected{% endif %}>
-                    Confirmée
-                </option>
-                <option value="annulee" {% if options.filtre == 'annulee' %}selected{% endif %}>
-                    Annulée
-                </option>
-            </select>
-        </label>
+        {% if not historique %}
+            <label for="filtre-commandes">État
+                <select id="filtre-commandes" name="filtre">
+                    <option value="">Tous les états</option>
+                    <option value="en_attente" {% if options.filtre == 'en_attente' %}selected{% endif %}>
+                        En attente
+                    </option>
+                    <option value="confirmee" {% if options.filtre == 'confirmee' %}selected{% endif %}>
+                        Confirmée
+                    </option>
+                    <option value="annulee" {% if options.filtre == 'annulee' %}selected{% endif %}>
+                        Annulée
+                    </option>
+                </select>
+            </label>
+        {% endif %}
         <label for="tri-commandes">Trier par
             <select id="tri-commandes" name="tri">
                 <option value="date" {% if options.tri == 'date' %}selected{% endif %}>Date de commande</option>
@@ -51,7 +72,7 @@
         </label>
         <div class="actions">
             <button class="button" type="submit">Appliquer</button>
-            <a href="/commandes">Réinitialiser</a>
+            <a href="{% if historique %}/commandes/historique{% else %}/commandes{% endif %}">Réinitialiser</a>
         </div>
     </form>
 
@@ -92,7 +113,9 @@
         </div>
     {% else %}
         <p class="empty-state">
-            {% if options.recherche or options.filtre %}
+            {% if historique and not options.recherche %}
+                L’historique ne contient aucune commande annulée.
+            {% elseif options.recherche or options.filtre %}
                 Aucune commande ne correspond aux critères choisis.
             {% else %}
                 Aucune commande n’est enregistrée pour le moment.

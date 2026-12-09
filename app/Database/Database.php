@@ -37,6 +37,7 @@ final class Database
         $connection->exec('PRAGMA foreign_keys = ON');
         self::ajouterColonneCommandeAvantSchema($connection);
         $connection->exec($schema);
+        self::ajouterColonnesCorbeille($connection);
         self::migrerReservations($connection);
         $connection->exec(
             'CREATE INDEX IF NOT EXISTS idx_reservations_commande_id
@@ -70,6 +71,41 @@ final class Database
         );
     }
 
+    private static function ajouterColonnesCorbeille(PDO $connection): void
+    {
+        if (!self::possedeColonne($connection, 'commandes', 'supprimee_le')) {
+            $connection->exec('ALTER TABLE commandes ADD COLUMN supprimee_le TEXT');
+        }
+        if (!self::possedeColonne($connection, 'commandes', 'statut_avant_corbeille')) {
+            $connection->exec(
+                'ALTER TABLE commandes
+                ADD COLUMN statut_avant_corbeille TEXT
+                    CHECK (statut_avant_corbeille IS NULL
+                        OR statut_avant_corbeille IN (\'en_attente\', \'confirmee\', \'annulee\'))'
+            );
+        }
+        if (!self::possedeColonne($connection, 'reservations', 'statut_avant_corbeille')) {
+            $connection->exec(
+                'ALTER TABLE reservations
+                ADD COLUMN statut_avant_corbeille TEXT
+                    CHECK (statut_avant_corbeille IS NULL
+                        OR statut_avant_corbeille IN (\'en_attente\', \'confirmee\', \'annulee\'))'
+            );
+        }
+    }
+
+    private static function possedeColonne(PDO $connection, string $table, string $nom): bool
+    {
+        $colonnes = $connection->query('PRAGMA table_info(' . $table . ')')->fetchAll();
+        foreach ($colonnes as $colonne) {
+            if ($colonne['name'] === $nom) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function migrerReservations(PDO $connection): void
     {
         if (!self::possedeContrainteUniquePlace($connection)) {
@@ -89,14 +125,17 @@ final class Database
                     numero_place INTEGER NOT NULL CHECK (numero_place > 0),
                     statut TEXT NOT NULL DEFAULT \'en_attente\'
                         CHECK (statut IN (\'en_attente\', \'confirmee\', \'annulee\')),
-                    date_reservation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    date_reservation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    statut_avant_corbeille TEXT
+                        CHECK (statut_avant_corbeille IS NULL
+                            OR statut_avant_corbeille IN (\'en_attente\', \'confirmee\', \'annulee\'))
                 )'
             );
             $connection->exec(
                 'INSERT INTO reservations_nouvelle
-                    (id, commande_id, trajet_id, passager_id, numero_place, statut, date_reservation)
+                    (id, commande_id, trajet_id, passager_id, numero_place, statut, date_reservation, statut_avant_corbeille)
                 SELECT
-                    id, commande_id, trajet_id, passager_id, numero_place, statut, date_reservation
+                    id, commande_id, trajet_id, passager_id, numero_place, statut, date_reservation, statut_avant_corbeille
                 FROM reservations'
             );
             $connection->exec('DROP TABLE reservations');
