@@ -29,11 +29,12 @@ limité uniquement à l’interface ou uniquement au serveur.
 
 ### Binôme A — Comptes, rôles et clients
 
-- [ ] Concevoir l’entité `User`, l’inscription, la connexion, la déconnexion et
+- [x] Concevoir l’entité `User`, l’inscription, la connexion, la déconnexion et
   les sessions.
 - [ ] Définir et appliquer les droits des rôles aux routes et aux actions.
 - [ ] Réaliser les pages et la logique de gestion des clients : liste, détail,
   création, modification et suppression avec confirmation.
+  
 - [ ] Réaliser le profil et le changement de mot de passe.
 - [ ] Valider les formulaires côté serveur, protéger les actions et présenter
   clairement les erreurs et confirmations.
