@@ -100,7 +100,3 @@ CREATE INDEX IF NOT EXISTS idx_paiements_reservation_id ON paiements(reservation
 CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_place_active
     ON reservations(trajet_id, numero_place)
     WHERE statut <> 'annulee';
-
--- Compte de démonstration : admin@taxibrousse.test / Admin123!
-INSERT OR IGNORE INTO users (id, nom, email, password_hash, role) VALUES
-    (1, 'Administrateur', 'admin@taxibrousse.test', '$2y$10$eV5lGIfDEMXnEqDhGInRT.9AsDVpeC1WZUmRo8XyzASwcwCdgQYau', 'administrateur');

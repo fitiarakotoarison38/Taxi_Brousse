@@ -4,7 +4,13 @@
 
 {% block content %}
     {% if currentUser %}
-    <h1>Tableau de bord</h1>
+    <div class="page-heading">
+        <div>
+            <h1>Bonjour, {{ currentUser.nom }}</h1>
+            <p>Voici l’activité de vos trajets à venir.</p>
+        </div>
+        <a class="button" href="/commandes/nouveau">＋&nbsp; Nouvelle commande</a>
+    </div>
 
     <section aria-labelledby="titre-indicateurs">
         <h2 id="titre-indicateurs">Activité des trajets à venir</h2>

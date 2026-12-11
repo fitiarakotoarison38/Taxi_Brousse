@@ -1,3 +1,8 @@
+-- Compte administrateur de démonstration :
+-- admin@taxibrousse.test / Admin123!
+INSERT OR IGNORE INTO users (nom, email, password_hash, role) VALUES
+    ('Administrateur', 'admin@taxibrousse.test', '$2y$10$eV5lGIfDEMXnEqDhGInRT.9AsDVpeC1WZUmRo8XyzASwcwCdgQYau', 'administrateur');
+
 INSERT OR IGNORE INTO gares (nom, ville) VALUES
     ('Gare TEST depart', 'Ville TEST'),
     ('Gare TEST arrivee', 'Ville TEST'),
