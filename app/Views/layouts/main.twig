@@ -127,6 +127,10 @@
                 <a class="{% if currentPath starts with '/passagers' %}active{% endif %}" href="/passagers">♧&nbsp; Passagers</a>
                 {% if currentUser and currentUser.role == 'administrateur' %}
                     <a class="{% if currentPath starts with '/administration' %}active{% endif %}" href="/administration">⚙&nbsp; Administration</a>
+                    <a class="{% if currentPath starts with '/admin/journal' %}active{% endif %}" href="/admin/journal">▤&nbsp; Journal d’audit</a>
+                {% endif %}
+                {% if currentUser %}
+                    <a class="{% if currentPath starts with '/profil' %}active{% endif %}" href="/profil">Profil</a>
                 {% endif %}
             </nav>
             <div class="sidebar-account">

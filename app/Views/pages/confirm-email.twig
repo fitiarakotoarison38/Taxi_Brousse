@@ -1,0 +1,19 @@
+{% extends "layouts/main.twig" %}
+{% block content %}
+<section class="card narrow">
+    <h1>Confirmer l’adresse e-mail</h1>
+    {% if tokenValide %}
+        <p>Confirmez votre adresse pour activer l’accès à l’application.</p>
+        <form method="post" action="/verification/confirmer">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            <input type="hidden" name="token" value="{{ token }}">
+            <button type="submit">Confirmer mon adresse</button>
+        </form>
+    {% else %}
+        <p class="message message-erreur" role="alert">
+            Ce lien est invalide, expiré ou déjà utilisé.
+        </p>
+        <a href="/verification/renvoyer">Demander un nouveau lien</a>
+    {% endif %}
+</section>
+{% endblock %}

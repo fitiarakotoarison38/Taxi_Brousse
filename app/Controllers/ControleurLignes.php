@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Database\Database;
+use App\Models\AuditLogModel;
 use App\Models\ModeleLigne;
 use App\Support\OptionsListe;
 
@@ -188,13 +190,26 @@ class ControleurLignes
             return;
         }
 
-        if (!$this->modele->supprimer($ligne['id'])) {
-            $this->definirMessageFlash(
-                'erreur',
-                'Cette ligne ne peut pas être supprimée car elle est utilisée par un trajet.'
-            );
-            \Flight::redirect('/lignes/' . $ligne['id']);
-            return;
+        $connexion = Database::getConnection();
+        $connexion->beginTransaction();
+        try {
+            if (!$this->modele->supprimer($ligne['id'])) {
+                $connexion->rollBack();
+                $this->definirMessageFlash(
+                    'erreur',
+                    'Cette ligne ne peut pas être supprimée car elle est utilisée par un trajet.'
+                );
+                \Flight::redirect('/lignes/' . $ligne['id']);
+                return;
+            }
+
+            $userId = isset($_SESSION['user']['id']) ? (int) $_SESSION['user']['id'] : null;
+            AuditLogModel::enregistrer($userId, 'ligne.deleted', 'ligne', $ligne['id']);
+            $connexion->commit();
+        } finally {
+            if ($connexion->inTransaction()) {
+                $connexion->rollBack();
+            }
         }
 
         $this->definirMessageFlash('succes', 'La ligne a été supprimée.');

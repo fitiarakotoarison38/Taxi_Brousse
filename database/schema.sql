@@ -63,7 +63,46 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'utilisateur'
         CHECK (role IN ('utilisateur', 'gestionnaire', 'administrateur')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    email_verified_at TEXT,
+    pending_email TEXT COLLATE NOCASE
+);
+
+CREATE TABLE IF NOT EXISTS account_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    purpose TEXT NOT NULL CHECK (purpose IN ('password_reset', 'email_verification')),
+    token_hash TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS account_token_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email_hash TEXT NOT NULL,
+    purpose TEXT NOT NULL CHECK (purpose IN ('password_reset', 'email_verification')),
+    requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    action TEXT NOT NULL,
+    entity_type TEXT,
+    entity_id INTEGER,
+    details_json TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS command_status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_id INTEGER NOT NULL REFERENCES commandes(id) ON DELETE RESTRICT,
+    ancien_statut TEXT,
+    nouveau_statut TEXT NOT NULL
+        CHECK (nouveau_statut IN ('en_attente', 'confirmee', 'annulee')),
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS reservations (
@@ -97,6 +136,17 @@ CREATE INDEX IF NOT EXISTS idx_reservations_passager_id ON reservations(passager
 CREATE INDEX IF NOT EXISTS idx_commandes_acheteur_id ON commandes(acheteur_id);
 CREATE INDEX IF NOT EXISTS idx_commandes_trajet_id ON commandes(trajet_id);
 CREATE INDEX IF NOT EXISTS idx_paiements_reservation_id ON paiements(reservation_id);
+CREATE INDEX IF NOT EXISTS idx_account_tokens_user_purpose ON account_tokens(user_id, purpose);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_pending_email_unique
+    ON users(pending_email COLLATE NOCASE)
+    WHERE pending_email IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_account_token_requests_email_purpose_date
+    ON account_token_requests(email_hash, purpose, requested_at);
+CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action);
+CREATE INDEX IF NOT EXISTS idx_audit_log_user_id ON audit_log(user_id);
+CREATE INDEX IF NOT EXISTS idx_command_status_history_order
+    ON command_status_history(commande_id, changed_at, id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_place_active
     ON reservations(trajet_id, numero_place)
     WHERE statut <> 'annulee';

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\ModeleCommande;
+use App\Support\Authorization;
 use App\Support\OptionsListe;
 use DomainException;
 
@@ -117,7 +118,8 @@ class ControleurCommandes
             $id = $this->modele->creer(
                 $donnees['acheteur_id'],
                 $donnees['trajet_id'],
-                $places
+                $places,
+                (int) $_SESSION['user']['id']
             );
         } catch (DomainException $erreur) {
             \Flight::response()->status(422);
@@ -146,6 +148,7 @@ class ControleurCommandes
             'title' => 'Commande n°' . $commande['id'] . ' — Taxi Brousse',
             'commande' => $commande,
             'places' => $this->modele->obtenirPlaces($commande['id']),
+            'historiqueStatuts' => $this->modele->obtenirHistoriqueStatuts($commande['id']),
             'jeton_csrf' => $this->obtenirJetonCsrf(),
             'flash' => $this->prendreMessageFlash(),
         ]);
@@ -236,6 +239,7 @@ class ControleurCommandes
 
     public function annuler(string $id): void
     {
+        $user = Authorization::requireRole('administrateur');
         $this->verifierJetonCsrf();
         $commande = $this->trouverCommande($id);
         if ($commande === null) {
@@ -243,7 +247,7 @@ class ControleurCommandes
         }
 
         try {
-            $this->modele->annuler($commande['id']);
+            $this->modele->annuler($commande['id'], (int) $user['id']);
         } catch (DomainException $erreur) {
             $this->definirMessageFlash('erreur', $erreur->getMessage());
             \Flight::redirect('/commandes/' . $commande['id']);
@@ -254,8 +258,9 @@ class ControleurCommandes
         \Flight::redirect('/commandes/' . $commande['id']);
     }
 
-    public function mettreEnCorbeille(string $id): void
+    public function confirmer(string $id): void
     {
+        $user = Authorization::requireRole('administrateur');
         $this->verifierJetonCsrf();
         $commande = $this->trouverCommande($id);
         if ($commande === null) {
@@ -263,7 +268,28 @@ class ControleurCommandes
         }
 
         try {
-            $this->modele->mettreEnCorbeille($commande['id']);
+            $this->modele->confirmer($commande['id'], (int) $user['id']);
+        } catch (DomainException $erreur) {
+            $this->definirMessageFlash('erreur', $erreur->getMessage());
+            \Flight::redirect('/commandes/' . $commande['id']);
+            return;
+        }
+
+        $this->definirMessageFlash('succes', 'La commande a été confirmée.');
+        \Flight::redirect('/commandes/' . $commande['id']);
+    }
+
+    public function mettreEnCorbeille(string $id): void
+    {
+        $user = Authorization::requireRole('administrateur');
+        $this->verifierJetonCsrf();
+        $commande = $this->trouverCommande($id);
+        if ($commande === null) {
+            return;
+        }
+
+        try {
+            $this->modele->mettreEnCorbeille($commande['id'], (int) $user['id']);
         } catch (DomainException $erreur) {
             $this->definirMessageFlash('erreur', $erreur->getMessage());
             \Flight::redirect('/commandes/' . $commande['id']);
@@ -276,6 +302,7 @@ class ControleurCommandes
 
     public function restaurer(string $id): void
     {
+        $user = Authorization::requireRole('administrateur');
         $this->verifierJetonCsrf();
         $commande = $this->trouverCommande($id);
         if ($commande === null) {
@@ -283,7 +310,7 @@ class ControleurCommandes
         }
 
         try {
-            $this->modele->restaurer($commande['id']);
+            $this->modele->restaurer($commande['id'], (int) $user['id']);
         } catch (DomainException $erreur) {
             $this->definirMessageFlash('erreur', $erreur->getMessage());
             \Flight::redirect('/commandes/' . $commande['id']);

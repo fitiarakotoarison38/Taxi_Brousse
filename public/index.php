@@ -37,10 +37,33 @@ Flight::map('render', static function (string $template, array $data = []) use (
 
 Flight::before('start', static function (): void {
     $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-    if (in_array($requestPath, ['/connexion', '/inscription'], true)
-        || isset($_SESSION['user'])
-    ) {
+    $routesPubliques = [
+        '/connexion',
+        '/inscription',
+        '/mot-de-passe/oublie',
+        '/mot-de-passe/reinitialiser',
+        '/verification/renvoyer',
+        '/verification/confirmer',
+    ];
+    if (in_array($requestPath, $routesPubliques, true)) {
         return;
+    }
+
+    if (isset($_SESSION['user']['id'])) {
+        $user = (new App\Models\UserModel())->findById((int) $_SESSION['user']['id']);
+        if ($user !== null && $user['email_verified_at'] !== null) {
+            $_SESSION['user']['nom'] = $user['nom'];
+            $_SESSION['user']['role'] = $user['role'];
+            return;
+        }
+
+        unset($_SESSION['user']);
+        $_SESSION['flash'] = [
+            'type' => 'error',
+            'message' => 'Vérifiez votre adresse e-mail avant d’accéder à l’application.',
+        ];
+        Flight::redirect('/verification/renvoyer');
+        exit;
     }
 
     $_SESSION['flash'] = [

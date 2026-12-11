@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Database\Database;
+use App\Models\AuditLogModel;
 use App\Models\ModeleClient;
 
 class ControleurClients
@@ -98,14 +100,26 @@ class ControleurClients
     {
         $this->verifierJetonCsrf();
         $client = $this->trouverClient($id);
+        $connexion = Database::getConnection();
+        $connexion->beginTransaction();
+        try {
+            if (!$this->modele->supprimer($client['id'])) {
+                $connexion->rollBack();
+                $this->definirMessageFlash(
+                    'erreur',
+                    'Ce client ne peut pas être supprimé, car il possède des réservations.'
+                );
+                \Flight::redirect('/clients/' . $client['id']);
+                return;
+            }
 
-        if (!$this->modele->supprimer($client['id'])) {
-            $this->definirMessageFlash(
-                'erreur',
-                'Ce client ne peut pas être supprimé, car il possède des réservations.'
-            );
-            \Flight::redirect('/clients/' . $client['id']);
-            return;
+            $userId = isset($_SESSION['user']['id']) ? (int) $_SESSION['user']['id'] : null;
+            AuditLogModel::enregistrer($userId, 'client.deleted', 'client', $client['id']);
+            $connexion->commit();
+        } finally {
+            if ($connexion->inTransaction()) {
+                $connexion->rollBack();
+            }
         }
 
         $this->definirMessageFlash('succes', 'Le client a été supprimé.');

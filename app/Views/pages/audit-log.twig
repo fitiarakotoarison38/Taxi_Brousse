@@ -1,0 +1,78 @@
+{% extends "layouts/main.twig" %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h1>Journal des actions sensibles</h1>
+        <p>Les mots de passe et les jetons ne sont jamais enregistrés dans ce journal.</p>
+    </div>
+</div>
+
+<form class="filtres" method="get" action="/admin/journal">
+    <label for="audit-action">Action
+        <select id="audit-action" name="action">
+            <option value="">Toutes</option>
+            {% for action in filterOptions.actions %}
+                <option value="{{ action }}" {% if filters.action == action %}selected{% endif %}>{{ action }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label for="audit-user">Utilisateur
+        <select id="audit-user" name="user_id">
+            <option value="">Tous</option>
+            {% for user in filterOptions.users %}
+                <option value="{{ user.id }}" {% if filters.user_id == user.id %}selected{% endif %}>
+                    {{ user.nom }} — {{ user.email }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+    <label for="audit-date-from">Du
+        <input id="audit-date-from" name="date_from" type="date" value="{{ filters.date_from }}">
+    </label>
+    <label for="audit-date-to">Au
+        <input id="audit-date-to" name="date_to" type="date" value="{{ filters.date_to }}">
+    </label>
+    <div class="actions">
+        <button type="submit">Filtrer</button>
+        <a href="/admin/journal">Effacer les filtres</a>
+    </div>
+</form>
+
+<p>{{ pagination.total }} action{% if pagination.total != 1 %}s{% endif %}</p>
+{% if logs %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Date (UTC)</th>
+                    <th scope="col">Utilisateur</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Élément</th>
+                    <th scope="col">Détails</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                    <tr>
+                        <td>{{ log.created_at }}</td>
+                        <td>{% if log.user_name %}{{ log.user_name }} ({{ log.user_email }}){% else %}Système / compte inconnu{% endif %}</td>
+                        <td>{{ log.action }}</td>
+                        <td>{% if log.entity_type %}{{ log.entity_type }} #{{ log.entity_id }}{% else %}—{% endif %}</td>
+                        <td><code>{{ log.details_json }}</code></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p class="empty-state">Aucune action ne correspond à ces filtres.</p>
+{% endif %}
+
+{% if pagination.total > 0 %}
+    <nav class="pagination" aria-label="Pagination du journal">
+        {% if pagination.previous %}<a href="{{ pagination.previous }}">Précédent</a>{% endif %}
+        <span>Page {{ pagination.page }} sur {{ pagination.page_count }}</span>
+        {% if pagination.next %}<a href="{{ pagination.next }}">Suivant</a>{% endif %}
+    </nav>
+{% endif %}
+{% endblock %}

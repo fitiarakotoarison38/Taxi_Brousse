@@ -2,8 +2,37 @@
 {% block content %}
 <h1>Administration des comptes</h1>
 <p>Cette page est accessible uniquement au rôle administrateur.</p>
-<table>
-    <thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Créé le</th></tr></thead>
-    <tbody>{% for user in users %}<tr><td>{{ user.nom }}</td><td>{{ user.email }}</td><td>{{ user.role }}</td><td>{{ user.created_at }}</td></tr>{% endfor %}</tbody>
-</table>
+<p><a href="/admin/journal">Consulter le journal des actions sensibles</a></p>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr><th>Nom</th><th>E-mail</th><th>Vérification</th><th>Rôle</th><th>Créé le</th><th>Modifier le rôle</th></tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+                <tr>
+                    <td>{{ user.nom }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{% if user.email_verified_at %}Vérifiée{% else %}En attente{% endif %}</td>
+                    <td>{{ user.role }}</td>
+                    <td>{{ user.created_at }}</td>
+                    <td>
+                        <form method="post" action="/administration/utilisateurs/{{ user.id }}/role">
+                            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                            <label for="role-{{ user.id }}">Nouveau rôle</label>
+                            <select id="role-{{ user.id }}" name="role" required>
+                                <option value="utilisateur" {% if user.role == 'utilisateur' %}selected{% endif %}>Utilisateur</option>
+                                <option value="gestionnaire" {% if user.role == 'gestionnaire' %}selected{% endif %}>Gestionnaire</option>
+                                <option value="administrateur" {% if user.role == 'administrateur' %}selected{% endif %}>Administrateur</option>
+                            </select>
+                            <button type="submit">Enregistrer</button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">Aucun compte.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Database\Database;
+use App\Models\AuditLogModel;
 use App\Models\ModeleTrajet;
 use App\Support\OptionsListe;
 use DateTimeImmutable;
@@ -160,13 +162,26 @@ class ControleurTrajets
             return;
         }
 
-        if (!$this->modele->supprimer($trajet['id'])) {
-            $this->definirMessageFlash(
-                'erreur',
-                'Ce trajet ne peut pas être supprimé car il possède des commandes ou des réservations.'
-            );
-            \Flight::redirect('/trajets/' . $trajet['id']);
-            return;
+        $connexion = Database::getConnection();
+        $connexion->beginTransaction();
+        try {
+            if (!$this->modele->supprimer($trajet['id'])) {
+                $connexion->rollBack();
+                $this->definirMessageFlash(
+                    'erreur',
+                    'Ce trajet ne peut pas être supprimé car il possède des commandes ou des réservations.'
+                );
+                \Flight::redirect('/trajets/' . $trajet['id']);
+                return;
+            }
+
+            $userId = isset($_SESSION['user']['id']) ? (int) $_SESSION['user']['id'] : null;
+            AuditLogModel::enregistrer($userId, 'trajet.deleted', 'trajet', $trajet['id']);
+            $connexion->commit();
+        } finally {
+            if ($connexion->inTransaction()) {
+                $connexion->rollBack();
+            }
         }
 
         $this->definirMessageFlash('succes', 'Le trajet a été supprimé.');

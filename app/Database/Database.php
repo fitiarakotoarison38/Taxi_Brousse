@@ -15,7 +15,12 @@ final class Database
             return self::$connection;
         }
 
-        $databaseDirectory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'database';
+        $configuredPath = getenv('TAXI_BROUSSE_DB_PATH');
+        $databasePath = is_string($configuredPath) && $configuredPath !== ''
+            ? $configuredPath
+            : dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'database'
+                . DIRECTORY_SEPARATOR . 'taxi_brousse.sqlite';
+        $databaseDirectory = dirname($databasePath);
         if (!is_dir($databaseDirectory)
             && !mkdir($databaseDirectory, 0775, true)
             && !is_dir($databaseDirectory)
@@ -23,8 +28,8 @@ final class Database
             throw new RuntimeException('Unable to create the database directory.');
         }
 
-        $databasePath = $databaseDirectory . DIRECTORY_SEPARATOR . 'taxi_brousse.sqlite';
-        $schemaPath = $databaseDirectory . DIRECTORY_SEPARATOR . 'schema.sql';
+        $schemaPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'database'
+            . DIRECTORY_SEPARATOR . 'schema.sql';
         $schema = file_get_contents($schemaPath);
 
         if ($schema === false) {
@@ -36,8 +41,11 @@ final class Database
         $connection->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         $connection->exec('PRAGMA foreign_keys = ON');
         self::ajouterColonneCommandeAvantSchema($connection);
+        self::ajouterColonnesUtilisateur($connection);
         $connection->exec($schema);
+        self::marquerComptesPreexistantsVerifies($connection);
         self::ajouterColonnesCorbeille($connection);
+        self::initialiserHistoriqueCommandes($connection);
         self::migrerReservations($connection);
         $connection->exec(
             'CREATE INDEX IF NOT EXISTS idx_reservations_commande_id
@@ -47,6 +55,70 @@ final class Database
         self::$connection = $connection;
 
         return self::$connection;
+    }
+
+    private static function marquerComptesPreexistantsVerifies(PDO $connection): void
+    {
+        $connection->exec(
+            'CREATE TABLE IF NOT EXISTS app_migrations (
+                migration_key TEXT PRIMARY KEY,
+                applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+        $migrationKey = 'existing_users_email_verified_v1';
+        $statement = $connection->prepare(
+            'SELECT 1 FROM app_migrations WHERE migration_key = :migration_key'
+        );
+        $statement->execute(['migration_key' => $migrationKey]);
+        if ($statement->fetchColumn() !== false) {
+            return;
+        }
+
+        $connection->beginTransaction();
+        try {
+            $connection->exec(
+                'UPDATE users
+                SET email_verified_at = COALESCE(email_verified_at, created_at, CURRENT_TIMESTAMP)'
+            );
+            $statement = $connection->prepare(
+                'INSERT INTO app_migrations (migration_key) VALUES (:migration_key)'
+            );
+            $statement->execute(['migration_key' => $migrationKey]);
+            $connection->commit();
+        } catch (\Throwable $error) {
+            if ($connection->inTransaction()) {
+                $connection->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private static function initialiserHistoriqueCommandes(PDO $connection): void
+    {
+        $connection->exec(
+            'INSERT INTO command_status_history
+                (commande_id, ancien_statut, nouveau_statut, user_id, changed_at)
+            SELECT commandes.id, NULL, commandes.statut, NULL, commandes.date_commande
+            FROM commandes
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM command_status_history
+                WHERE command_status_history.commande_id = commandes.id
+            )'
+        );
+    }
+
+    private static function ajouterColonnesUtilisateur(PDO $connection): void
+    {
+        if (!self::tableExiste($connection, 'users')) {
+            return;
+        }
+        if (!self::possedeColonne($connection, 'users', 'email_verified_at')) {
+            $connection->exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT');
+        }
+        if (!self::possedeColonne($connection, 'users', 'pending_email')) {
+            $connection->exec('ALTER TABLE users ADD COLUMN pending_email TEXT COLLATE NOCASE');
+        }
     }
 
     private static function ajouterColonneCommandeAvantSchema(PDO $connection): void
@@ -104,6 +176,16 @@ final class Database
         }
 
         return false;
+    }
+
+    private static function tableExiste(PDO $connection, string $table): bool
+    {
+        $requete = $connection->prepare(
+            'SELECT 1 FROM sqlite_master WHERE type = \'table\' AND name = :name'
+        );
+        $requete->execute(['name' => $table]);
+
+        return $requete->fetchColumn() !== false;
     }
 
     private static function migrerReservations(PDO $connection): void

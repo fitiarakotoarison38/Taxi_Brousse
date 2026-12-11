@@ -26,7 +26,7 @@ lsof -i :8000
 kill NUMERO_DU_PID
 ```
 
-## Comptes et droits
+## Comptes, vérification et sécurité
 
 L'inscription crée exclusivement un compte `utilisateur`. Le rôle est défini
 côté serveur et ne peut pas être envoyé dans le formulaire, ce qui évite qu'un
@@ -41,10 +41,38 @@ Le script `database/seed.sql` ajoute un compte administrateur de démonstration 
 Après le premier démarrage de l'application, exécutez `database/seed.sql` dans
 DBeaver pour créer ce compte et les données de test associées.
 
-Seules les pages `/connexion` et `/inscription` sont accessibles sans session.
-Toutes les autres routes de l'application exigent une connexion; `/administration`
-est en plus réservée au rôle administrateur. Les règles de rôles propres à la
-gestion des lignes, trajets, commandes et clients restent à définir.
+Une inscription crée un compte non vérifié. Dans le prototype local, les liens
+de vérification et de réinitialisation sont écrits dans
+`storage/mail-outbox.jsonl`, un fichier local ignoré par Git. Ce mode est destiné
+au développement uniquement : protégez ce fichier et ne le publiez pas. Chaque
+lien est aléatoire, stocké sous forme hachée en base, expire (24 heures pour
+vérifier une adresse, 1 heure pour réinitialiser un mot de passe) et ne peut
+servir qu'une fois. Trois demandes au maximum sont acceptées par adresse et par
+fonction sur une période d'une heure. Les réponses aux demandes ne révèlent pas
+si l'adresse existe. Pour configurer une URL de développement différente,
+définissez `TAXI_BROUSSE_BASE_URL`; une clé applicative stable peut être fournie
+dans `TAXI_BROUSSE_SECRET`.
+
+L'accès aux pages métier est refusé tant que l'adresse n'est pas vérifiée. Le
+profil permet de changer de nom, de mot de passe (après vérification de l'ancien)
+et de demander un changement d'adresse; la nouvelle adresse ne remplace
+l'ancienne qu'après confirmation. Les changements de rôle ne sont accessibles
+qu'à un administrateur.
+
+Seules les pages d'authentification, de demande de lien et de confirmation sont
+accessibles sans session. Toutes les autres routes exigent une session avec
+adresse vérifiée. `/administration` et `/admin/journal` sont réservées au rôle
+administrateur. Les changements de statut, annulations, mises en corbeille et
+restaurations de commandes sont également réservés à l'administrateur. Une
+commande créée commence « en attente »; seul l'administrateur peut la confirmer
+ou l'annuler.
+
+Le journal `/admin/journal` est paginé et filtrable par action, utilisateur et
+date. Il conserve les événements sensibles sans enregistrer mots de passe ni
+jetons. L'historique des statuts d'une commande est affiché sur son détail. Ce
+prototype n'est pas une configuration de production : l'envoi réel d'e-mails,
+les protections contre les abus distribués et les règles de conservation des
+journaux doivent être définis avant un déploiement public.
 
 ## Structure
 
@@ -54,7 +82,7 @@ gestion des lignes, trajets, commandes et clients restent à définir.
 - `app/Models/` : modèles et accès aux données
 - `app/Views/` : vues Twig et layouts
 - `app/Database/` : connexion SQLite
-- `database/schema.sql` : tables SQLite `gares`, `lignes`, `vehicules`, `chauffeurs`, `trajets`, `passagers`, `commandes`, `reservations` et `paiements`
+- `database/schema.sql` : tables métier, comptes, jetons temporaires, journal d'audit et historique de statut des commandes
 - `docs/maquettes/` : maquettes SVG des écrans principaux
 - `docs/maquettes.md` : charte graphique et maquettes textuelles
 

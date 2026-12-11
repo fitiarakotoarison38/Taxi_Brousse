@@ -83,28 +83,56 @@
         <p class="empty-state">Cette commande ne contient aucune place.</p>
     {% endif %}
 
+    <h2>Historique des changements de statut</h2>
+    {% if historiqueStatuts %}
+        <ol>
+            {% for changement in historiqueStatuts %}
+                <li>
+                    {{ changement.changed_at }} UTC —
+                    {% if changement.ancien_statut %}{{ changement.ancien_statut }}{% else %}Création{% endif %}
+                    → {{ changement.nouveau_statut }}
+                    {% if changement.utilisateur %}par {{ changement.utilisateur }}{% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <p class="empty-state">Aucun changement de statut enregistré.</p>
+    {% endif %}
+
     {% if commande.supprimee_le is not null %}
         <div class="actions">
-            <form action="/commandes/{{ commande.id }}/restaurer" method="post">
-                <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
-                <button class="button" type="submit">Restaurer la commande</button>
-            </form>
+            {% if currentUser and currentUser.role == 'administrateur' %}
+                <form action="/commandes/{{ commande.id }}/restaurer" method="post">
+                    <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+                    <button class="button" type="submit">Restaurer la commande</button>
+                </form>
+            {% endif %}
         </div>
     {% else %}
         <div class="actions">
             {% if commande.statut != 'annulee' %}
                 <a class="button" href="/commandes/{{ commande.id }}/modifier">Modifier</a>
-                <form action="/commandes/{{ commande.id }}/annuler" method="post"
-                    onsubmit="return confirm('Voulez-vous vraiment annuler cette commande ?');">
+                {% if currentUser and currentUser.role == 'administrateur' %}
+                    {% if commande.statut == 'en_attente' %}
+                        <form action="/commandes/{{ commande.id }}/confirmer" method="post">
+                            <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+                            <button class="button" type="submit">Confirmer la commande</button>
+                        </form>
+                    {% endif %}
+                    <form action="/commandes/{{ commande.id }}/annuler" method="post"
+                        onsubmit="return confirm('Voulez-vous vraiment annuler cette commande ?');">
+                        <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+                        <button class="button button-danger" type="submit">Annuler la commande</button>
+                    </form>
+                {% endif %}
+            {% endif %}
+            {% if currentUser and currentUser.role == 'administrateur' %}
+                <form action="/commandes/{{ commande.id }}/corbeille" method="post"
+                    onsubmit="return confirm('Déplacer cette commande dans la corbeille ? Les places seront libérées.');">
                     <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
-                    <button class="button button-danger" type="submit">Annuler la commande</button>
+                    <button class="button button-danger" type="submit">Mettre à la corbeille</button>
                 </form>
             {% endif %}
-            <form action="/commandes/{{ commande.id }}/corbeille" method="post"
-                onsubmit="return confirm('Déplacer cette commande dans la corbeille ? Les places seront libérées.');">
-                <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
-                <button class="button button-danger" type="submit">Mettre à la corbeille</button>
-            </form>
         </div>
     {% endif %}
 {% endblock %}

@@ -1,0 +1,13 @@
+{% extends "layouts/main.twig" %}
+{% block content %}
+<section class="card narrow">
+    <h1>Vérifier l’adresse e-mail</h1>
+    <p>Indiquez l’adresse du compte pour recevoir un nouveau lien si elle doit encore être vérifiée.</p>
+    <form method="post" action="/verification/renvoyer">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+        <button type="submit">Renvoyer le lien</button>
+    </form>
+</section>
+{% endblock %}

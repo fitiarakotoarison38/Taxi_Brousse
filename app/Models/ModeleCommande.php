@@ -150,6 +150,23 @@ class ModeleCommande
         return $requete->fetchAll();
     }
 
+    public function obtenirHistoriqueStatuts(int $commandeId): array
+    {
+        $requete = $this->connexion->prepare(
+            'SELECT command_status_history.ancien_statut,
+                command_status_history.nouveau_statut,
+                command_status_history.changed_at,
+                users.nom AS utilisateur
+            FROM command_status_history
+            LEFT JOIN users ON users.id = command_status_history.user_id
+            WHERE command_status_history.commande_id = :commande_id
+            ORDER BY command_status_history.changed_at, command_status_history.id'
+        );
+        $requete->execute(['commande_id' => $commandeId]);
+
+        return $requete->fetchAll();
+    }
+
     public function obtenirReferences(): array
     {
         return [
@@ -176,7 +193,7 @@ class ModeleCommande
         ];
     }
 
-    public function creer(int $acheteurId, int $trajetId, array $places): int
+    public function creer(int $acheteurId, int $trajetId, array $places, int $userId): int
     {
         $this->connexion->beginTransaction();
         try {
@@ -195,6 +212,7 @@ class ModeleCommande
             $commandeId = (int) $this->connexion->lastInsertId();
 
             $this->insererPlaces($commandeId, $trajetId, $places, 'en_attente');
+            $this->enregistrerChangementStatut($commandeId, null, 'en_attente', $userId);
             $this->connexion->commit();
 
             return $commandeId;
@@ -271,7 +289,41 @@ class ModeleCommande
         }
     }
 
-    public function annuler(int $id): void
+    public function confirmer(int $id, int $userId): void
+    {
+        $this->connexion->beginTransaction();
+        try {
+            $requete = $this->connexion->prepare(
+                'SELECT statut FROM commandes WHERE id = :id AND supprimee_le IS NULL'
+            );
+            $requete->execute(['id' => $id]);
+            $commande = $requete->fetch();
+            if ($commande === false) {
+                throw new DomainException('La commande demandée n’existe pas ou se trouve dans la corbeille.');
+            }
+            if ($commande['statut'] !== 'en_attente') {
+                throw new DomainException('Seule une commande en attente peut être confirmée.');
+            }
+
+            $requete = $this->connexion->prepare(
+                'UPDATE reservations SET statut = \'confirmee\'
+                WHERE commande_id = :commande_id AND statut = \'en_attente\''
+            );
+            $requete->execute(['commande_id' => $id]);
+            $requete = $this->connexion->prepare(
+                'UPDATE commandes SET statut = \'confirmee\' WHERE id = :id'
+            );
+            $requete->execute(['id' => $id]);
+            $this->enregistrerChangementStatut($id, 'en_attente', 'confirmee', $userId);
+            $this->connexion->commit();
+        } finally {
+            if ($this->connexion->inTransaction()) {
+                $this->connexion->rollBack();
+            }
+        }
+    }
+
+    public function annuler(int $id, int $userId): void
     {
         $this->connexion->beginTransaction();
         try {
@@ -299,6 +351,7 @@ class ModeleCommande
                 'UPDATE commandes SET statut = \'annulee\' WHERE id = :id'
             );
             $requete->execute(['id' => $id]);
+            $this->enregistrerChangementStatut($id, $commande['statut'], 'annulee', $userId);
             $this->connexion->commit();
         } finally {
             if ($this->connexion->inTransaction()) {
@@ -307,7 +360,7 @@ class ModeleCommande
         }
     }
 
-    public function mettreEnCorbeille(int $id): void
+    public function mettreEnCorbeille(int $id, int $userId): void
     {
         $this->connexion->beginTransaction();
         try {
@@ -340,6 +393,15 @@ class ModeleCommande
                 WHERE id = :id'
             );
             $requete->execute(['id' => $id]);
+            AuditLogModel::enregistrer($userId, 'commande.trashed', 'commande', $id);
+            if ($commande['statut'] !== 'annulee') {
+                $this->enregistrerChangementStatut(
+                    $id,
+                    $commande['statut'],
+                    'annulee',
+                    $userId
+                );
+            }
             $this->connexion->commit();
         } finally {
             if ($this->connexion->inTransaction()) {
@@ -348,7 +410,7 @@ class ModeleCommande
         }
     }
 
-    public function restaurer(int $id): void
+    public function restaurer(int $id, int $userId): void
     {
         $this->connexion->beginTransaction();
         try {
@@ -404,6 +466,15 @@ class ModeleCommande
                 WHERE id = :id'
             );
             $requete->execute(['id' => $id]);
+            if ($commande['statut_avant_corbeille'] !== 'annulee') {
+                $this->enregistrerChangementStatut(
+                    $id,
+                    'annulee',
+                    $commande['statut_avant_corbeille'],
+                    $userId
+                );
+            }
+            AuditLogModel::enregistrer($userId, 'commande.restored', 'commande', $id);
             $this->connexion->commit();
         } finally {
             if ($this->connexion->inTransaction()) {
@@ -532,6 +603,32 @@ class ModeleCommande
                 'statut' => $statut,
             ]);
         }
+    }
+
+    private function enregistrerChangementStatut(
+        int $commandeId,
+        ?string $ancienStatut,
+        string $nouveauStatut,
+        int $userId
+    ): void {
+        $requete = $this->connexion->prepare(
+            'INSERT INTO command_status_history
+                (commande_id, ancien_statut, nouveau_statut, user_id)
+            VALUES (:commande_id, :ancien_statut, :nouveau_statut, :user_id)'
+        );
+        $requete->execute([
+            'commande_id' => $commandeId,
+            'ancien_statut' => $ancienStatut,
+            'nouveau_statut' => $nouveauStatut,
+            'user_id' => $userId,
+        ]);
+        AuditLogModel::enregistrer(
+            $userId,
+            'command.status_changed',
+            'commande',
+            $commandeId,
+            ['from' => $ancienStatut, 'to' => $nouveauStatut]
+        );
     }
 
     private function obtenirPlacesActives(int $commandeId): array

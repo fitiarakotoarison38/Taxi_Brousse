@@ -8,15 +8,29 @@ use App\Controllers\ControleurTrajets;
 use App\Controllers\AuthController;
 use App\Controllers\PassengerController;
 use App\Controllers\AdminController;
+use App\Controllers\ProfileController;
 
 Flight::route('GET /', [HomeController::class, 'index']);
 Flight::route('GET /inscription', [AuthController::class, 'registerForm']);
 Flight::route('POST /inscription', [AuthController::class, 'register']);
 Flight::route('GET /connexion', [AuthController::class, 'loginForm']);
 Flight::route('POST /connexion', [AuthController::class, 'login']);
+Flight::route('GET /mot-de-passe/oublie', [AuthController::class, 'forgotPasswordForm']);
+Flight::route('POST /mot-de-passe/oublie', [AuthController::class, 'requestPasswordReset']);
+Flight::route('GET /mot-de-passe/reinitialiser', [AuthController::class, 'resetPasswordForm']);
+Flight::route('POST /mot-de-passe/reinitialiser', [AuthController::class, 'resetPassword']);
+Flight::route('GET /verification/renvoyer', [AuthController::class, 'resendVerificationForm']);
+Flight::route('POST /verification/renvoyer', [AuthController::class, 'requestEmailVerification']);
+Flight::route('GET /verification/confirmer', [AuthController::class, 'confirmEmailForm']);
+Flight::route('POST /verification/confirmer', [AuthController::class, 'confirmEmail']);
 Flight::route('POST /deconnexion', [AuthController::class, 'logout']);
 Flight::route('GET /passagers', [PassengerController::class, 'index']);
 Flight::route('GET /administration', [AdminController::class, 'index']);
+Flight::route('POST /administration/utilisateurs/@id/role', [AdminController::class, 'changerRole']);
+Flight::route('GET /admin/journal', [AdminController::class, 'journal']);
+Flight::route('GET /profil', [ProfileController::class, 'show']);
+Flight::route('POST /profil', [ProfileController::class, 'update']);
+Flight::route('POST /profil/mot-de-passe', [ProfileController::class, 'changePassword']);
 
 Flight::route('GET /lignes', [ControleurLignes::class, 'liste']);
 Flight::route('GET /lignes/nouveau', [ControleurLignes::class, 'nouveau']);
@@ -39,6 +53,7 @@ Flight::route('GET /commandes/historique', [ControleurCommandes::class, 'histori
 Flight::route('GET /commandes/corbeille', [ControleurCommandes::class, 'corbeille']);
 Flight::route('GET /commandes/@id/modifier', [ControleurCommandes::class, 'formulaireModification']);
 Flight::route('POST /commandes/@id/modifier', [ControleurCommandes::class, 'modifier']);
+Flight::route('POST /commandes/@id/confirmer', [ControleurCommandes::class, 'confirmer']);
 Flight::route('POST /commandes/@id/annuler', [ControleurCommandes::class, 'annuler']);
 Flight::route('POST /commandes/@id/corbeille', [ControleurCommandes::class, 'mettreEnCorbeille']);
 Flight::route('POST /commandes/@id/restaurer', [ControleurCommandes::class, 'restaurer']);
