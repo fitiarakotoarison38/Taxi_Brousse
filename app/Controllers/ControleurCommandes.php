@@ -98,7 +98,7 @@ class ControleurCommandes
     public function creer(): void
     {
         $this->verifierJetonCsrf();
-        [$donnees, $places, $erreurs] = $this->lireFormulaire(true);
+        [$donnees, $places, $erreurs, $erreursChamps] = $this->lireFormulaire(true);
 
         if ($erreurs !== []) {
             \Flight::response()->status(422);
@@ -107,7 +107,8 @@ class ControleurCommandes
                 $places,
                 $erreurs,
                 '/commandes/nouveau',
-                'Créer une commande'
+                'Créer une commande',
+                $erreursChamps
             );
             return;
         }
@@ -197,7 +198,7 @@ class ControleurCommandes
             return;
         }
 
-        [$donnees, $places, $erreurs] = $this->lireFormulaire(false);
+        [$donnees, $places, $erreurs, $erreursChamps] = $this->lireFormulaire(false);
         if ($erreurs !== []) {
             \Flight::response()->status(422);
             $this->afficherFormulaire(
@@ -205,7 +206,8 @@ class ControleurCommandes
                 $places,
                 $erreurs,
                 '/commandes/' . $commande['id'] . '/modifier',
-                'Modifier une commande'
+                'Modifier une commande',
+                $erreursChamps
             );
             return;
         }
@@ -297,7 +299,8 @@ class ControleurCommandes
         array $places,
         array $erreurs,
         string $action,
-        string $titre
+        string $titre,
+        array $erreursChamps = []
     ): void {
         \Flight::render('commandes/formulaire.twig', [
             'title' => $titre . ' — Taxi Brousse',
@@ -308,6 +311,7 @@ class ControleurCommandes
             'titre' => $titre,
             'references' => $this->modele->obtenirReferences(),
             'jeton_csrf' => $this->obtenirJetonCsrf(),
+            'erreurs_champs' => $erreursChamps,
         ]);
     }
 
@@ -316,6 +320,7 @@ class ControleurCommandes
         $saisie = \Flight::request()->data;
         $references = $this->modele->obtenirReferences();
         $erreurs = [];
+        $erreursChamps = [];
 
         $acheteurId = filter_var(
             $saisie['acheteur_id'] ?? null,
@@ -325,7 +330,9 @@ class ControleurCommandes
         $idsPassagers = array_map('intval', array_column($references['passagers'], 'id'));
         if ($acheteurId === false || !in_array($acheteurId, $idsPassagers, true)) {
             $acheteurId = '';
-            $erreurs[] = 'Sélectionnez un acheteur valide.';
+            $message = 'Sélectionnez un acheteur valide.';
+            $erreurs[] = $message;
+            $erreursChamps['acheteur_id'][] = $message;
         }
 
         $trajetId = '';
@@ -338,7 +345,9 @@ class ControleurCommandes
             $idsTrajets = array_map('intval', array_column($references['trajets'], 'id'));
             if ($trajetId === false || !in_array($trajetId, $idsTrajets, true)) {
                 $trajetId = '';
-                $erreurs[] = 'Sélectionnez un trajet planifié valide.';
+                $message = 'Sélectionnez un trajet planifié valide.';
+                $erreurs[] = $message;
+                $erreursChamps['trajet_id'][] = $message;
             }
         }
 
@@ -349,6 +358,7 @@ class ControleurCommandes
             $erreurs[] = 'Ajoutez au moins une place à la commande.';
         } else {
             foreach ($placesSaisies as $placeSaisie) {
+                $indexFormulaire = count($places);
                 if (!is_array($placeSaisie)) {
                     $erreurs[] = 'Une place saisie est invalide.';
                     $places[] = ['numero_place' => '', 'passager_id' => ''];
@@ -376,18 +386,24 @@ class ControleurCommandes
                         : (is_string($passagerSaisi) || is_int($passagerSaisi) ? $passagerSaisi : ''),
                 ];
                 if ($numero === false) {
-                    $erreurs[] = 'Chaque place doit avoir un numéro entier positif.';
+                    $message = 'Chaque place doit avoir un numéro entier positif.';
+                    $erreurs[] = $message;
+                    $erreursChamps['places'][$indexFormulaire]['numero_place'][] = $message;
                     $places[] = $placeFormulaire;
                     continue;
                 }
                 if ($passagerId === false || !in_array($passagerId, $idsPassagers, true)) {
-                    $erreurs[] = 'Sélectionnez un passager valide pour chaque place.';
+                    $message = 'Sélectionnez un passager valide pour chaque place.';
+                    $erreurs[] = $message;
+                    $erreursChamps['places'][$indexFormulaire]['passager_id'][] = $message;
                     $placeFormulaire['numero_place'] = $numero;
                     $places[] = $placeFormulaire;
                     continue;
                 }
                 if (isset($numeros[$numero])) {
-                    $erreurs[] = 'Le numéro de place ' . $numero . ' est saisi plusieurs fois.';
+                    $message = 'Le numéro de place ' . $numero . ' est saisi plusieurs fois.';
+                    $erreurs[] = $message;
+                    $erreursChamps['places'][$indexFormulaire]['numero_place'][] = $message;
                     $placeFormulaire['numero_place'] = $numero;
                     $places[] = $placeFormulaire;
                     continue;
@@ -407,6 +423,7 @@ class ControleurCommandes
             ['acheteur_id' => $acheteurId, 'trajet_id' => $trajetId],
             $places,
             $erreurs,
+            $erreursChamps,
         ];
     }
 

@@ -53,8 +53,11 @@
         label { color: #34445a; display: block; font-size: .88rem; font-weight: 650; margin-top: .5rem; }
         input, select, textarea { background: #fff; border: 1px solid #cfd8e3; border-radius: .45rem; color: var(--ink); font: inherit; min-height: 2.65rem; padding: .55rem .7rem; }
         input:focus, select:focus, textarea:focus { border-color: #4b83cb; box-shadow: 0 0 0 3px #174ea61a; outline: none; }
+        [aria-invalid="true"] { border-color: #b42318; }
+        .field-error { color: #a32121; font-size: .82rem; margin: -.25rem 0 .45rem; }
         .formulaire input { margin-bottom: .5rem; }
         .formulaire select { margin-bottom: .5rem; }
+        button:disabled { cursor: wait; opacity: .7; }
         .card { background: #fff; border: 1px solid var(--line); border-radius: .7rem; box-shadow: 0 2px 8px #17203308; padding: 1.5rem; }
         .narrow { margin: 2rem auto; max-width: 32rem; }
         .narrow input { width: 100%; }
@@ -159,5 +162,52 @@
             </main>
         </div>
     </div>
+    <script>
+        document.addEventListener('submit', (event) => {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post') {
+                return;
+            }
+            if (form.dataset.submitting === 'true') {
+                event.preventDefault();
+                return;
+            }
+
+            form.dataset.submitting = 'true';
+            const button = form.querySelector(
+                'button[type="submit"], button:not([type]), input[type="submit"]'
+            );
+            if (button) {
+                button.dataset.originalLabel = button instanceof HTMLInputElement
+                    ? button.value
+                    : button.textContent;
+                if (button instanceof HTMLInputElement) {
+                    button.value = 'Envoi en cours…';
+                } else {
+                    button.textContent = 'Envoi en cours…';
+                }
+                button.disabled = true;
+            }
+        });
+
+        window.addEventListener('pageshow', () => {
+            document.querySelectorAll('form[data-submitting="true"]').forEach((form) => {
+                delete form.dataset.submitting;
+                const button = form.querySelector(
+                    'button[type="submit"], button:not([type]), input[type="submit"]'
+                );
+                if (button) {
+                    const originalLabel = button.dataset.originalLabel || 'Enregistrer';
+                    if (button instanceof HTMLInputElement) {
+                        button.value = originalLabel;
+                    } else {
+                        button.textContent = originalLabel;
+                    }
+                    button.disabled = false;
+                    delete button.dataset.originalLabel;
+                }
+            });
+        });
+    </script>
 </body>
 </html>

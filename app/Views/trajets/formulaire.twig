@@ -28,7 +28,8 @@
         <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
 
         <label for="ligne_id">Ligne</label>
-        <select id="ligne_id" name="ligne_id" required>
+        <select id="ligne_id" name="ligne_id" required
+            {% if erreurs_champs.ligne_id is defined %}aria-invalid="true" aria-describedby="erreur-ligne-id"{% endif %}>
             <option value="">Choisir une ligne</option>
             {% for ligne in references.lignes %}
                 <option value="{{ ligne.id }}" {% if trajet.ligne_id == ligne.id %}selected{% endif %}>
@@ -37,9 +38,13 @@
                 </option>
             {% endfor %}
         </select>
+        {% for erreur in erreurs_champs.ligne_id|default([]) %}
+            <p class="field-error" id="erreur-ligne-id">{{ erreur }}</p>
+        {% endfor %}
 
         <label for="vehicule_id">Véhicule</label>
-        <select id="vehicule_id" name="vehicule_id" required>
+        <select id="vehicule_id" name="vehicule_id" required
+            {% if erreurs_champs.vehicule_id is defined %}aria-invalid="true" aria-describedby="erreur-vehicule-id"{% endif %}>
             <option value="">Choisir un véhicule</option>
             {% for vehicule in references.vehicules %}
                 <option value="{{ vehicule.id }}" {% if trajet.vehicule_id == vehicule.id %}selected{% endif %}>
@@ -47,9 +52,13 @@
                 </option>
             {% endfor %}
         </select>
+        {% for erreur in erreurs_champs.vehicule_id|default([]) %}
+            <p class="field-error" id="erreur-vehicule-id">{{ erreur }}</p>
+        {% endfor %}
 
         <label for="chauffeur_id">Chauffeur</label>
-        <select id="chauffeur_id" name="chauffeur_id" required>
+        <select id="chauffeur_id" name="chauffeur_id" required
+            {% if erreurs_champs.chauffeur_id is defined %}aria-invalid="true" aria-describedby="erreur-chauffeur-id"{% endif %}>
             <option value="">Choisir un chauffeur</option>
             {% for chauffeur in references.chauffeurs %}
                 <option value="{{ chauffeur.id }}" {% if trajet.chauffeur_id == chauffeur.id %}selected{% endif %}>
@@ -57,18 +66,29 @@
                 </option>
             {% endfor %}
         </select>
+        {% for erreur in erreurs_champs.chauffeur_id|default([]) %}
+            <p class="field-error" id="erreur-chauffeur-id">{{ erreur }}</p>
+        {% endfor %}
 
         <label for="date_depart">Date et heure de départ</label>
         <input id="date_depart" name="date_depart" type="datetime-local" required
+            {% if erreurs_champs.date_depart is defined %}aria-invalid="true" aria-describedby="erreur-date-depart"{% endif %}
             value="{{ trajet.date_depart|default('') }}">
+        {% for erreur in erreurs_champs.date_depart|default([]) %}
+            <p class="field-error" id="erreur-date-depart">{{ erreur }}</p>
+        {% endfor %}
 
         <label for="statut">État</label>
-        <select id="statut" name="statut" required>
+        <select id="statut" name="statut" required
+            {% if erreurs_champs.statut is defined %}aria-invalid="true" aria-describedby="erreur-statut"{% endif %}>
             <option value="planifie" {% if trajet.statut == 'planifie' %}selected{% endif %}>Planifié</option>
             <option value="en_cours" {% if trajet.statut == 'en_cours' %}selected{% endif %}>En cours</option>
             <option value="termine" {% if trajet.statut == 'termine' %}selected{% endif %}>Terminé</option>
             <option value="annule" {% if trajet.statut == 'annule' %}selected{% endif %}>Annulé</option>
         </select>
+        {% for erreur in erreurs_champs.statut|default([]) %}
+            <p class="field-error" id="erreur-statut">{{ erreur }}</p>
+        {% endfor %}
 
         <div class="actions">
             <button class="button" type="submit">Enregistrer</button>

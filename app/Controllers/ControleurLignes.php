@@ -54,11 +54,17 @@ class ControleurLignes
     public function creer(): void
     {
         $this->verifierJetonCsrf();
-        [$donnees, $erreurs] = $this->lireFormulaire();
+        [$donnees, $erreurs, $erreursChamps] = $this->lireFormulaire();
 
         if ($erreurs !== []) {
             \Flight::response()->status(422);
-            $this->afficherFormulaire($donnees, $erreurs, '/lignes/nouveau', 'Ajouter une ligne');
+            $this->afficherFormulaire(
+                $donnees,
+                $erreurs,
+                '/lignes/nouveau',
+                'Ajouter une ligne',
+                $erreursChamps
+            );
             return;
         }
 
@@ -140,14 +146,15 @@ class ControleurLignes
             return;
         }
 
-        [$donnees, $erreurs] = $this->lireFormulaire();
+        [$donnees, $erreurs, $erreursChamps] = $this->lireFormulaire();
         if ($erreurs !== []) {
             \Flight::response()->status(422);
             $this->afficherFormulaire(
                 $donnees,
                 $erreurs,
                 '/lignes/' . $ligneExistante['id'] . '/modifier',
-                'Modifier une ligne'
+                'Modifier une ligne',
+                $erreursChamps
             );
             return;
         }
@@ -194,8 +201,13 @@ class ControleurLignes
         \Flight::redirect('/lignes');
     }
 
-    private function afficherFormulaire(array $ligne, array $erreurs, string $action, string $titre): void
-    {
+    private function afficherFormulaire(
+        array $ligne,
+        array $erreurs,
+        string $action,
+        string $titre,
+        array $erreursChamps = []
+    ): void {
         \Flight::render('lignes/formulaire.twig', [
             'title' => $titre . ' — Taxi Brousse',
             'ligne' => $ligne,
@@ -203,6 +215,7 @@ class ControleurLignes
             'action' => $action,
             'titre' => $titre,
             'jeton_csrf' => $this->obtenirJetonCsrf(),
+            'erreurs_champs' => $erreursChamps,
         ]);
     }
 
@@ -217,12 +230,15 @@ class ControleurLignes
         ];
         $ligne = [];
         $erreurs = [];
+        $erreursChamps = [];
 
         foreach ($champs as $champ => $libelle) {
             $valeur = $donneesSaisies[$champ] ?? null;
             if (!is_string($valeur) || trim($valeur) === '') {
                 $ligne[$champ] = '';
-                $erreurs[] = $libelle . ' est obligatoire.';
+                $message = $libelle . ' est obligatoire.';
+                $erreurs[] = $message;
+                $erreursChamps[$champ][] = $message;
             } else {
                 $ligne[$champ] = trim($valeur);
             }
@@ -232,10 +248,12 @@ class ControleurLignes
             && $ligne['nom_gare_depart'] === $ligne['nom_gare_arrivee']
             && $ligne['ville_depart'] === $ligne['ville_arrivee']
         ) {
-            $erreurs[] = 'La gare de départ et la gare d’arrivée doivent être différentes.';
+            $message = 'La gare de départ et la gare d’arrivée doivent être différentes.';
+            $erreurs[] = $message;
+            $erreursChamps['nom_gare_arrivee'][] = $message;
         }
 
-        return [$ligne, $erreurs];
+        return [$ligne, $erreurs, $erreursChamps];
     }
 
     private function ligneVide(): array

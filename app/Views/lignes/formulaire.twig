@@ -21,19 +21,35 @@
 
         <label for="nom_gare_depart">Gare de départ</label>
         <input id="nom_gare_depart" name="nom_gare_depart" type="text" required
+            {% if erreurs_champs.nom_gare_depart is defined %}aria-invalid="true" aria-describedby="erreur-nom-gare-depart"{% endif %}
             value="{{ ligne.nom_gare_depart|default('') }}">
+        {% for erreur in erreurs_champs.nom_gare_depart|default([]) %}
+            <p class="field-error" id="erreur-nom-gare-depart">{{ erreur }}</p>
+        {% endfor %}
 
         <label for="ville_depart">Ville de départ</label>
         <input id="ville_depart" name="ville_depart" type="text" required
+            {% if erreurs_champs.ville_depart is defined %}aria-invalid="true" aria-describedby="erreur-ville-depart"{% endif %}
             value="{{ ligne.ville_depart|default('') }}">
+        {% for erreur in erreurs_champs.ville_depart|default([]) %}
+            <p class="field-error" id="erreur-ville-depart">{{ erreur }}</p>
+        {% endfor %}
 
         <label for="nom_gare_arrivee">Gare d’arrivée</label>
         <input id="nom_gare_arrivee" name="nom_gare_arrivee" type="text" required
+            {% if erreurs_champs.nom_gare_arrivee is defined %}aria-invalid="true" aria-describedby="erreur-nom-gare-arrivee"{% endif %}
             value="{{ ligne.nom_gare_arrivee|default('') }}">
+        {% for erreur in erreurs_champs.nom_gare_arrivee|default([]) %}
+            <p class="field-error" id="erreur-nom-gare-arrivee">{{ erreur }}</p>
+        {% endfor %}
 
         <label for="ville_arrivee">Ville d’arrivée</label>
         <input id="ville_arrivee" name="ville_arrivee" type="text" required
+            {% if erreurs_champs.ville_arrivee is defined %}aria-invalid="true" aria-describedby="erreur-ville-arrivee"{% endif %}
             value="{{ ligne.ville_arrivee|default('') }}">
+        {% for erreur in erreurs_champs.ville_arrivee|default([]) %}
+            <p class="field-error" id="erreur-ville-arrivee">{{ erreur }}</p>
+        {% endfor %}
 
         <div class="actions">
             <button class="button" type="submit">Enregistrer</button>

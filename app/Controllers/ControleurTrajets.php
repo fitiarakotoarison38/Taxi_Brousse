@@ -63,11 +63,17 @@ class ControleurTrajets
     public function creer(): void
     {
         $this->verifierJetonCsrf();
-        [$donnees, $erreurs, $dateDepart] = $this->lireFormulaire();
+        [$donnees, $erreurs, $dateDepart, $erreursChamps] = $this->lireFormulaire();
 
         if ($erreurs !== []) {
             \Flight::response()->status(422);
-            $this->afficherFormulaire($donnees, $erreurs, '/trajets/nouveau', 'Ajouter un trajet');
+            $this->afficherFormulaire(
+                $donnees,
+                $erreurs,
+                '/trajets/nouveau',
+                'Ajouter un trajet',
+                $erreursChamps
+            );
             return;
         }
 
@@ -121,14 +127,15 @@ class ControleurTrajets
             return;
         }
 
-        [$donnees, $erreurs, $dateDepart] = $this->lireFormulaire();
+        [$donnees, $erreurs, $dateDepart, $erreursChamps] = $this->lireFormulaire();
         if ($erreurs !== []) {
             \Flight::response()->status(422);
             $this->afficherFormulaire(
                 $donnees,
                 $erreurs,
                 '/trajets/' . $trajetExistant['id'] . '/modifier',
-                'Modifier un trajet'
+                'Modifier un trajet',
+                $erreursChamps
             );
             return;
         }
@@ -166,8 +173,13 @@ class ControleurTrajets
         \Flight::redirect('/trajets');
     }
 
-    private function afficherFormulaire(array $trajet, array $erreurs, string $action, string $titre): void
-    {
+    private function afficherFormulaire(
+        array $trajet,
+        array $erreurs,
+        string $action,
+        string $titre,
+        array $erreursChamps = []
+    ): void {
         \Flight::render('trajets/formulaire.twig', [
             'title' => $titre . ' — Taxi Brousse',
             'trajet' => $trajet,
@@ -176,6 +188,7 @@ class ControleurTrajets
             'titre' => $titre,
             'references' => $this->modele->obtenirReferences(),
             'jeton_csrf' => $this->obtenirJetonCsrf(),
+            'erreurs_champs' => $erreursChamps,
         ]);
     }
 
@@ -184,6 +197,7 @@ class ControleurTrajets
         $donneesSaisies = \Flight::request()->data;
         $trajet = [];
         $erreurs = [];
+        $erreursChamps = [];
         $references = $this->modele->obtenirReferences();
 
         foreach ([
@@ -195,7 +209,9 @@ class ControleurTrajets
             $idsDisponibles = array_map('intval', array_column($references[$groupe], 'id'));
             if ($valeur === false || !in_array($valeur, $idsDisponibles, true)) {
                 $trajet[$champ] = '';
-                $erreurs[] = 'Sélectionnez une valeur valide pour ' . $this->libelleChamp($champ) . '.';
+                $message = 'Sélectionnez une valeur valide pour ' . $this->libelleChamp($champ) . '.';
+                $erreurs[] = $message;
+                $erreursChamps[$champ][] = $message;
             } else {
                 $trajet[$champ] = $valeur;
             }
@@ -217,18 +233,22 @@ class ControleurTrajets
 
         $trajet['date_depart'] = is_string($dateSaisie) ? $dateSaisie : '';
         if ($dateDepart === null) {
-            $erreurs[] = 'Saisissez une date de départ valide.';
+            $message = 'Saisissez une date de départ valide.';
+            $erreurs[] = $message;
+            $erreursChamps['date_depart'][] = $message;
         }
 
         $statut = $donneesSaisies['statut'] ?? null;
         if (!is_string($statut) || !in_array($statut, self::STATUTS, true)) {
             $trajet['statut'] = 'planifie';
-            $erreurs[] = 'Sélectionnez un état valide.';
+            $message = 'Sélectionnez un état valide.';
+            $erreurs[] = $message;
+            $erreursChamps['statut'][] = $message;
         } else {
             $trajet['statut'] = $statut;
         }
 
-        return [$trajet, $erreurs, $dateDepart ?? ''];
+        return [$trajet, $erreurs, $dateDepart ?? '', $erreursChamps];
     }
 
     private function trouverTrajet(string $id): ?array

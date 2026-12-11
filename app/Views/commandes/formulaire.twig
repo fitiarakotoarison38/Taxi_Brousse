@@ -30,7 +30,8 @@
         <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
 
         <label for="acheteur_id">Acheteur</label>
-        <select id="acheteur_id" name="acheteur_id" required>
+        <select id="acheteur_id" name="acheteur_id" required
+            {% if erreurs_champs.acheteur_id is defined %}aria-invalid="true" aria-describedby="erreur-acheteur"{% endif %}>
             <option value="">Choisir un acheteur</option>
             {% for passager in references.passagers %}
                 <option value="{{ passager.id }}" {% if commande.acheteur_id == passager.id %}selected{% endif %}>
@@ -38,6 +39,9 @@
                 </option>
             {% endfor %}
         </select>
+        {% for erreur in erreurs_champs.acheteur_id|default([]) %}
+            <p class="field-error" id="erreur-acheteur">{{ erreur }}</p>
+        {% endfor %}
 
         {% if commande.id is defined %}
             <label>Trajet de la commande</label>
@@ -47,7 +51,8 @@
             </p>
         {% else %}
             <label for="trajet_id">Trajet</label>
-            <select id="trajet_id" name="trajet_id" required>
+            <select id="trajet_id" name="trajet_id" required
+                {% if erreurs_champs.trajet_id is defined %}aria-invalid="true" aria-describedby="erreur-trajet"{% endif %}>
                 <option value="">Choisir un trajet</option>
                 {% for trajet in references.trajets %}
                     <option value="{{ trajet.id }}" {% if commande.trajet_id == trajet.id %}selected{% endif %}>
@@ -57,6 +62,9 @@
                     </option>
                 {% endfor %}
             </select>
+            {% for erreur in erreurs_champs.trajet_id|default([]) %}
+                <p class="field-error" id="erreur-trajet">{{ erreur }}</p>
+            {% endfor %}
         {% endif %}
 
         <h2>Places et passagers</h2>
@@ -66,11 +74,16 @@
                     <label for="numero_place_{{ loop.index0 }}">Numéro de place</label>
                     <input id="numero_place_{{ loop.index0 }}"
                         name="places[{{ loop.index0 }}][numero_place]"
-                        type="number" min="1" required value="{{ place.numero_place }}">
+                        type="number" min="1" required value="{{ place.numero_place }}"
+                        {% if erreurs_champs.places[loop.index0].numero_place is defined %}aria-invalid="true" aria-describedby="erreur-numero-place-{{ loop.index0 }}"{% endif %}>
+                    {% for erreur in erreurs_champs.places[loop.index0].numero_place|default([]) %}
+                        <p class="field-error" id="erreur-numero-place-{{ loop.index0 }}">{{ erreur }}</p>
+                    {% endfor %}
 
                     <label for="passager_id_{{ loop.index0 }}">Passager</label>
                     <select id="passager_id_{{ loop.index0 }}"
-                        name="places[{{ loop.index0 }}][passager_id]" required>
+                        name="places[{{ loop.index0 }}][passager_id]" required
+                        {% if erreurs_champs.places[loop.index0].passager_id is defined %}aria-invalid="true" aria-describedby="erreur-passager-{{ loop.index0 }}"{% endif %}>
                         <option value="">Choisir un passager</option>
                         {% for passager in references.passagers %}
                             <option value="{{ passager.id }}"
@@ -79,6 +92,9 @@
                             </option>
                         {% endfor %}
                     </select>
+                    {% for erreur in erreurs_champs.places[loop.index0].passager_id|default([]) %}
+                        <p class="field-error" id="erreur-passager-{{ loop.index0 }}">{{ erreur }}</p>
+                    {% endfor %}
                     <button class="button button-danger remove-place" type="button">Retirer cette place</button>
                 </div>
             {% endfor %}
