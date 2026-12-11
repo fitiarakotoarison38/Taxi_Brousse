@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="titre description">
+  <title id="titre">Maquette — Tableau de bord Taxi Brousse</title>
+  <desc id="description">Vue de synthèse avec indicateurs, occupation des véhicules et prochains départs.</desc>
+  <rect width="1440" height="960" fill="#f4f6fa"/>
+  <rect width="250" height="960" fill="#14243a"/>
+  <text x="30" y="52" fill="#fff" font-family="Arial,sans-serif" font-size="21" font-weight="700">TB  Taxi Brousse</text>
+  <text x="30" y="91" fill="#9eabc0" font-family="Arial,sans-serif" font-size="12" letter-spacing="1.5">GESTION DES DÉPARTS</text>
+  <rect x="14" y="131" width="222" height="44" rx="8" fill="#233a59"/>
+  <text x="32" y="159" fill="#fff" font-family="Arial,sans-serif" font-size="14" font-weight="700">▦  Tableau de bord</text>
+  <text x="32" y="213" fill="#c6d0df" font-family="Arial,sans-serif" font-size="14">⇄  Lignes</text>
+  <text x="32" y="259" fill="#c6d0df" font-family="Arial,sans-serif" font-size="14">▣  Trajets</text>
+  <text x="32" y="305" fill="#c6d0df" font-family="Arial,sans-serif" font-size="14">▤  Commandes</text>
+  <text x="32" y="351" fill="#c6d0df" font-family="Arial,sans-serif" font-size="14">♙  Clients</text>
+  <line x1="24" y1="387" x2="226" y2="387" stroke="#30445e"/>
+  <text x="32" y="428" fill="#8798af" font-family="Arial,sans-serif" font-size="12">ESPACE DE GESTION</text>
+  <text x="32" y="472" fill="#c6d0df" font-family="Arial,sans-serif" font-size="14">⚙  Paramètres</text>
+  <circle cx="44" cy="900" r="18" fill="#dbeafe"/>
+  <text x="44" y="905" text-anchor="middle" fill="#174ea6" font-family="Arial,sans-serif" font-size="12" font-weight="700">MF</text>
+  <text x="72" y="897" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="700">Mino Fitia</text>
+  <text x="72" y="916" fill="#9eabc0" font-family="Arial,sans-serif" font-size="11">Gestionnaire</text>
+  <rect x="250" width="1190" height="76" fill="#fff"/>
+  <line x1="250" y1="75" x2="1440" y2="75" stroke="#e2e8f0"/>
+  <text x="286" y="47" fill="#7b8798" font-family="Arial,sans-serif" font-size="13">Espace de gestion  /  Vue d’ensemble</text>
+  <circle cx="1361" cy="38" r="17" fill="#f1f5f9"/>
+  <text x="1361" y="43" text-anchor="middle" fill="#35445a" font-family="Arial,sans-serif" font-size="13">?</text>
+  <text x="286" y="132" fill="#15243a" font-family="Arial,sans-serif" font-size="29" font-weight="700">Bonjour, Mino 👋</text>
+  <text x="286" y="160" fill="#718096" font-family="Arial,sans-serif" font-size="14">Voici l’activité de vos trajets à venir.</text>
+  <rect x="1192" y="108" width="204" height="44" rx="7" fill="#174ea6"/>
+  <text x="1294" y="136" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="700">＋  Nouvelle commande</text>
+  <g font-family="Arial,sans-serif">
+    <rect x="286" y="193" width="250" height="132" rx="10" fill="#fff" stroke="#e3e8ef"/>
+    <text x="307" y="224" fill="#718096" font-size="13">Trajets planifiés</text><text x="307" y="276" fill="#17283f" font-size="34" font-weight="700">12</text>
+    <circle cx="493" cy="232" r="20" fill="#eaf1fb"/><text x="493" y="238" text-anchor="middle" fill="#174ea6" font-size="18">▣</text>
+    <text x="307" y="304" fill="#16835d" font-size="12">↑  3 cette semaine</text>
+    <rect x="552" y="193" width="250" height="132" rx="10" fill="#fff" stroke="#e3e8ef"/>
+    <text x="573" y="224" fill="#718096" font-size="13">Places réservées</text><text x="573" y="270" fill="#17283f" font-size="30" font-weight="700">84 <tspan fill="#91a0b2" font-size="18" font-weight="400">/ 160</tspan></text>
+    <rect x="573" y="287" width="207" height="7" rx="4" fill="#e9eef5"/><rect x="573" y="287" width="109" height="7" rx="4" fill="#2f74c0"/>
+    <text x="573" y="313" fill="#718096" font-size="11">53 % de capacité</text>
+    <rect x="818" y="193" width="250" height="132" rx="10" fill="#fff" stroke="#e3e8ef"/>
+    <text x="839" y="224" fill="#718096" font-size="13">Commandes en attente</text><text x="839" y="276" fill="#17283f" font-size="34" font-weight="700">08</text>
+    <circle cx="1025" cy="232" r="20" fill="#fff4dd"/><text x="1025" y="238" text-anchor="middle" fill="#b7791f" font-size="17">◷</text>
+    <text x="839" y="304" fill="#b7791f" font-size="12">À traiter aujourd’hui</text>
+    <rect x="1084" y="193" width="312" height="132" rx="10" fill="#fff" stroke="#e3e8ef"/>
+    <text x="1105" y="224" fill="#718096" font-size="13">Commandes confirmées</text><text x="1105" y="276" fill="#17283f" font-size="34" font-weight="700">24</text>
+    <circle cx="1353" cy="232" r="20" fill="#e7f5eb"/><text x="1353" y="238" text-anchor="middle" fill="#16835d" font-size="17">✓</text>
+    <text x="1105" y="304" fill="#16835d" font-size="12">Toutes périodes</text>
+  </g>
+  <rect x="286" y="350" width="720" height="285" rx="10" fill="#fff" stroke="#e3e8ef"/>
+  <text x="310" y="386" fill="#17283f" font-family="Arial,sans-serif" font-size="17" font-weight="700">Occupation des prochains trajets</text>
+  <text x="310" y="410" fill="#8491a3" font-family="Arial,sans-serif" font-size="12">Places réservées sur la capacité disponible</text>
+  <g font-family="Arial,sans-serif" font-size="12">
+    <text x="310" y="458" fill="#536176">Antananarivo → Antsirabe</text><rect x="540" y="446" width="352" height="10" rx="5" fill="#edf1f6"/><rect x="540" y="446" width="275" height="10" rx="5" fill="#3676bd"/><text x="916" y="456" fill="#536176">31 / 40</text>
+    <text x="310" y="503" fill="#536176">Antananarivo → Toamasina</text><rect x="540" y="491" width="352" height="10" rx="5" fill="#edf1f6"/><rect x="540" y="491" width="205" height="10" rx="5" fill="#3676bd"/><text x="916" y="501" fill="#536176">23 / 40</text>
+    <text x="310" y="548" fill="#536176">Antsirabe → Antananarivo</text><rect x="540" y="536" width="352" height="10" rx="5" fill="#edf1f6"/><rect x="540" y="536" width="132" height="10" rx="5" fill="#e1a93b"/><text x="916" y="546" fill="#536176">15 / 40</text>
+    <text x="310" y="593" fill="#536176">Antananarivo → Mahajanga</text><rect x="540" y="581" width="352" height="10" rx="5" fill="#edf1f6"/><rect x="540" y="581" width="291" height="10" rx="5" fill="#3676bd"/><text x="916" y="591" fill="#536176">33 / 40</text>
+  </g>
+  <rect x="1022" y="350" width="374" height="285" rx="10" fill="#fff" stroke="#e3e8ef"/>
+  <text x="1046" y="386" fill="#17283f" font-family="Arial,sans-serif" font-size="17" font-weight="700">Commandes par état</text>
+  <text x="1046" y="410" fill="#8491a3" font-family="Arial,sans-serif" font-size="12">Répartition en cours</text>
+  <circle cx="1144" cy="523" r="69" fill="none" stroke="#e8edf3" stroke-width="20"/>
+  <circle cx="1144" cy="523" r="69" fill="none" stroke="#2f74c0" stroke-width="20" stroke-dasharray="180 254" transform="rotate(-90 1144 523)"/>
+  <circle cx="1144" cy="523" r="69" fill="none" stroke="#e1a93b" stroke-width="20" stroke-dasharray="62 372" stroke-dashoffset="-180" transform="rotate(-90 1144 523)"/>
+  <text x="1144" y="520" text-anchor="middle" fill="#17283f" font-family="Arial,sans-serif" font-size="24" font-weight="700">38</text><text x="1144" y="540" text-anchor="middle" fill="#8491a3" font-family="Arial,sans-serif" font-size="11">commandes</text>
+  <g font-family="Arial,sans-serif" font-size="12"><circle cx="1260" cy="475" r="5" fill="#2f74c0"/><text x="1273" y="479" fill="#536176">Confirmées</text><text x="1366" y="479" text-anchor="end" fill="#17283f" font-weight="700">24</text><circle cx="1260" cy="512" r="5" fill="#e1a93b"/><text x="1273" y="516" fill="#536176">En attente</text><text x="1366" y="516" text-anchor="end" fill="#17283f" font-weight="700">08</text><circle cx="1260" cy="549" r="5" fill="#cbd5e1"/><text x="1273" y="553" fill="#536176">Annulées</text><text x="1366" y="553" text-anchor="end" fill="#17283f" font-weight="700">06</text></g>
+  <rect x="286" y="660" width="1110" height="255" rx="10" fill="#fff" stroke="#e3e8ef"/>
+  <text x="310" y="697" fill="#17283f" font-family="Arial,sans-serif" font-size="17" font-weight="700">Prochains départs</text>
+  <text x="1372" y="697" text-anchor="end" fill="#174ea6" font-family="Arial,sans-serif" font-size="12">Voir tous les trajets →</text>
+  <rect x="307" y="718" width="1068" height="34" rx="4" fill="#f5f7fa"/>
+  <g font-family="Arial,sans-serif" font-size="11" fill="#7b8798" font-weight="700"><text x="322" y="740">DÉPART</text><text x="510" y="740">ITINÉRAIRE</text><text x="830" y="740">VÉHICULE</text><text x="1000" y="740">PLACES</text><text x="1156" y="740">ÉTAT</text></g>
+  <g font-family="Arial,sans-serif" font-size="12" fill="#34445a"><text x="322" y="786">Aujourd’hui, 09:00</text><text x="510" y="786">Antananarivo → Antsirabe</text><text x="830" y="786">TB-1042</text><text x="1000" y="786">31 / 40</text><text x="1156" y="786" fill="#16835d">●  Planifié</text><text x="322" y="831">Aujourd’hui, 11:30</text><text x="510" y="831">Antananarivo → Toamasina</text><text x="830" y="831">TB-2088</text><text x="1000" y="831">23 / 40</text><text x="1156" y="831" fill="#16835d">●  Planifié</text><text x="322" y="876">Demain, 06:45</text><text x="510" y="876">Antsirabe → Antananarivo</text><text x="830" y="876">TB-3120</text><text x="1000" y="876">15 / 30</text><text x="1156" y="876" fill="#16835d">●  Planifié</text></g>
+</svg>
