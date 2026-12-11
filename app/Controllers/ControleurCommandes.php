@@ -35,7 +35,7 @@ class ControleurCommandes
     {
         $filtresAutorises = $historique || $corbeille
             ? []
-            : ['en_attente', 'confirmee', 'annulee'];
+            :             ['en_attente', 'confirmee', 'annulee', 'retard'];
         $options = OptionsListe::normaliser(
             \Flight::request()->query->getData(),
             ['date', 'depart', 'acheteur', 'statut', 'places'],
@@ -115,11 +115,15 @@ class ControleurCommandes
         }
 
         try {
+            $idempotencyKey = is_string(\Flight::request()->data->idempotency_key ?? null)
+                ? trim((string) \Flight::request()->data->idempotency_key)
+                : null;
             $id = $this->modele->creer(
                 $donnees['acheteur_id'],
                 $donnees['trajet_id'],
                 $places,
-                (int) $_SESSION['user']['id']
+                (int) $_SESSION['user']['id'],
+                $idempotencyKey
             );
         } catch (DomainException $erreur) {
             \Flight::response()->status(422);
@@ -319,6 +323,27 @@ class ControleurCommandes
 
         $this->definirMessageFlash('succes', 'La commande a été restaurée.');
         \Flight::redirect('/commandes/' . $commande['id']);
+    }
+
+    public function supprimerDefinitivement(string $id): void
+    {
+        $user = Authorization::requireRole('administrateur');
+        $this->verifierJetonCsrf();
+        $commande = $this->trouverCommande($id);
+        if ($commande === null) {
+            return;
+        }
+
+        try {
+            $this->modele->supprimerDefinitivement($commande['id'], (int) $user['id']);
+        } catch (DomainException $erreur) {
+            $this->definirMessageFlash('erreur', $erreur->getMessage());
+            \Flight::redirect('/commandes/corbeille');
+            return;
+        }
+
+        $this->definirMessageFlash('succes', 'La commande a été supprimée définitivement.');
+        \Flight::redirect('/commandes/corbeille');
     }
 
     private function afficherFormulaire(

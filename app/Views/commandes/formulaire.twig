@@ -28,6 +28,9 @@
 
     <form class="formulaire" action="{{ action }}" method="post">
         <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+        {% if commande.id is not defined %}
+            <input type="hidden" name="idempotency_key" value="">
+        {% endif %}
 
         <label for="acheteur_id">Acheteur</label>
         <select id="acheteur_id" name="acheteur_id" required

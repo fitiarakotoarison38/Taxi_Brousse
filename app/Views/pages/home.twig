@@ -13,14 +13,14 @@
     </div>
 
     <section aria-labelledby="titre-indicateurs">
-        <h2 id="titre-indicateurs">Activité des trajets à venir</h2>
+        <h2 id="titre-indicateurs">{% if locale == 'en' %}Upcoming trip activity{% else %}Activité des trajets à venir{% endif %}</h2>
         <div class="indicateurs">
             <article class="indicateur">
-                <h3>Trajets planifiés</h3>
+                <h3>{% if locale == 'en' %}Scheduled trips{% else %}Trajets planifiés{% endif %}</h3>
                 <p class="indicateur-valeur">{{ indicateurs.trajets_a_venir }}</p>
             </article>
             <article class="indicateur">
-                <h3>Places réservées</h3>
+                <h3>{% if locale == 'en' %}Reserved seats{% else %}Places réservées{% endif %}</h3>
                 <p class="indicateur-valeur">
                     {{ indicateurs.places_reservees }} / {{ indicateurs.capacite_totale }}
                 </p>
@@ -35,19 +35,49 @@
                 {% endif %}
             </article>
             <article class="indicateur">
-                <h3>Commandes en attente</h3>
+                <h3>{% if locale == 'en' %}Pending bookings{% else %}Commandes en attente{% endif %}</h3>
                 <p class="indicateur-valeur">{{ indicateurs.commandes_en_attente }}</p>
             </article>
             <article class="indicateur">
-                <h3>Commandes confirmées</h3>
+                <h3>{% if locale == 'en' %}Confirmed bookings{% else %}Commandes confirmées{% endif %}</h3>
                 <p class="indicateur-valeur">{{ indicateurs.commandes_confirmees }}</p>
             </article>
             <article class="indicateur">
-                <h3>Commandes annulées</h3>
+                <h3>{% if locale == 'en' %}Cancelled bookings{% else %}Commandes annulées{% endif %}</h3>
                 <p class="indicateur-valeur">{{ indicateurs.commandes_annulees }}</p>
             </article>
         </div>
     </section>
+
+    {% if notifications_enabled %}
+    <section class="section-tableau" aria-labelledby="titre-alertes">
+        <h2 id="titre-alertes">⚠ Alertes</h2>
+        {% if alertes.places_faibles or alertes.commandes_en_retard > 0 %}
+            <div class="indicateurs">
+                {% for trajet in alertes.places_faibles %}
+                    <article class="indicateur">
+                        <h3>Places faibles</h3>
+                        <p>⚠ Il reste {{ trajet.places_restantes }} place{% if trajet.places_restantes != 1 %}s{% endif %}
+                            sur le trajet {{ trajet.immatriculation }}.</p>
+                        <a href="/trajets?filtre=places_faibles">Voir les trajets à places faibles</a>
+                    </article>
+                {% endfor %}
+                {% if alertes.commandes_en_retard > 0 %}
+                    <article class="indicateur">
+                        <h3>Commandes en retard</h3>
+                        <p>⚠ {{ alertes.commandes_en_retard }} commande{% if alertes.commandes_en_retard != 1 %}s{% endif %}
+                            en attente dont le départ est passé.</p>
+                        <a href="/commandes?filtre=retard">Voir les commandes en retard</a>
+                    </article>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="empty-state">✓ Aucune alerte pour le moment.</p>
+        {% endif %}
+    </section>
+    {% else %}
+        <p class="empty-state" role="status">Les alertes du tableau de bord sont désactivées dans vos préférences.</p>
+    {% endif %}
 
     <section class="section-tableau" aria-labelledby="titre-departs">
         <div class="page-heading">

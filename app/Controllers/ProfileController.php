@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\AccountTokenModel;
 use App\Models\AuditLogModel;
 use App\Models\UserModel;
+use App\Models\UserPreferenceModel;
 use App\Support\Authorization;
 use App\Support\MailOutbox;
 
@@ -20,6 +21,7 @@ final class ProfileController
         \Flight::render('pages/profile.twig', [
             'title' => 'Mon profil',
             'account' => $account,
+            'preferences' => (new UserPreferenceModel())->obtenir((int) $user['id']),
         ]);
     }
 
@@ -128,6 +130,34 @@ final class ProfileController
             (int) $user['id']
         );
         $this->flash('success', 'Votre mot de passe a été changé.');
+        \Flight::redirect('/profil');
+    }
+
+    public function updatePreferences(): void
+    {
+        $user = Authorization::requireRole('utilisateur', 'gestionnaire', 'administrateur');
+        $this->requireCsrf();
+        $data = \Flight::request()->data;
+        $locale = is_string($data->locale ?? null) ? $data->locale : 'fr';
+        if (!in_array($locale, ['fr', 'en'], true)) {
+            $this->flash('error', 'La langue sélectionnée n’est pas prise en charge.');
+            \Flight::redirect('/profil');
+            return;
+        }
+        $notificationsEnabled = (string) ($data->notifications_enabled ?? '') === '1';
+
+        (new UserPreferenceModel())->enregistrer(
+            (int) $user['id'],
+            $locale,
+            $notificationsEnabled
+        );
+        AuditLogModel::enregistrer(
+            (int) $user['id'],
+            'account.preferences_updated',
+            'user',
+            (int) $user['id']
+        );
+        $this->flash('success', 'Vos préférences ont été enregistrées.');
         \Flight::redirect('/profil');
     }
 

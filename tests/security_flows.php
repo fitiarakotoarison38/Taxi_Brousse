@@ -8,7 +8,10 @@ use App\Database\Database;
 use App\Models\AccountTokenModel;
 use App\Models\AuditLogModel;
 use App\Models\ModeleCommande;
+use App\Models\ModeleTrajet;
+use App\Models\HomeModel;
 use App\Models\UserModel;
+use App\Models\UserPreferenceModel;
 use App\Support\SecretKey;
 use App\Support\MailOutbox;
 
@@ -39,6 +42,22 @@ verifier($tokens->resetPassword($resetToken, 'NewPassword123!') === $userId, 'Le
 verifier($tokens->resetPassword($resetToken, 'OtherPassword123!') === null, 'Un jeton de réinitialisation ne doit servir qu’une fois.');
 $storedUser = $users->findByEmail('security-test@example.test');
 verifier(password_verify('NewPassword123!', $storedUser['password_hash']), 'Le nouveau mot de passe devrait être haché et actif.');
+
+$preferences = new UserPreferenceModel();
+$preferences->enregistrer($userId, 'en', false);
+$storedPreferences = $preferences->obtenir($userId);
+verifier(
+    $storedPreferences['locale'] === 'en'
+        && $storedPreferences['notifications_enabled'] === false,
+    'Les préférences utilisateur doivent être conservées côté serveur.'
+);
+$invalidLocaleBlocked = false;
+try {
+    $preferences->enregistrer($userId, 'xx', true);
+} catch (DomainException $error) {
+    $invalidLocaleBlocked = true;
+}
+verifier($invalidLocaleBlocked, 'Une langue non prise en charge doit être refusée.');
 
 $expiredToken = $tokens->issue($userId, AccountTokenModel::PASSWORD_RESET, 60);
 $statement = $connection->prepare(
@@ -98,8 +117,47 @@ $connection->exec("INSERT INTO chauffeurs (nom) VALUES ('Chauffeur sécurité')"
 $connection->exec("INSERT INTO passagers (nom) VALUES ('Passager sécurité')");
 $connection->exec("INSERT INTO trajets (ligne_id, vehicule_id, chauffeur_id, date_depart) VALUES (1, 1, 1, '2099-01-01 10:00:00')");
 
+$dashboard = new HomeModel();
+$lowPlaces = $dashboard->obtenirAlertes()['places_faibles'];
+verifier(
+    count($lowPlaces) === 1 && (int) $lowPlaces[0]['places_restantes'] === 4,
+    'Le tableau de bord doit alerter sur les trajets avec cinq places restantes ou moins.'
+);
+verifier(
+    (new ModeleTrajet())->compterTous(['filtre' => 'places_faibles']) === 1,
+    'Le filtre des trajets à places faibles doit correspondre à l’alerte.'
+);
+
 $commandModel = new ModeleCommande();
-$commandId = $commandModel->creer(1, 1, [['numero_place' => 1, 'passager_id' => 1]], $userId);
+$idempotencyKey = '123e4567-e89b-12d3-a456-426614174000';
+$commandId = $commandModel->creer(
+    1,
+    1,
+    [['numero_place' => 1, 'passager_id' => 1]],
+    $userId,
+    $idempotencyKey
+);
+$retriedCommandId = $commandModel->creer(
+    1,
+    1,
+    [['numero_place' => 1, 'passager_id' => 1]],
+    $userId,
+    $idempotencyKey
+);
+verifier($retriedCommandId === $commandId, 'Un réessai avec la même clé doit retourner la commande initiale.');
+$idempotencyMismatchBlocked = false;
+try {
+    $commandModel->creer(
+        1,
+        1,
+        [['numero_place' => 2, 'passager_id' => 1]],
+        $userId,
+        $idempotencyKey
+    );
+} catch (DomainException $error) {
+    $idempotencyMismatchBlocked = true;
+}
+verifier($idempotencyMismatchBlocked, 'Une clé de réessai ne doit pas accepter une charge utile différente.');
 verifier($commandModel->obtenirHistoriqueStatuts($commandId)[0]['nouveau_statut'] === 'en_attente', 'La création devrait être enregistrée dans l’historique.');
 $commandModel->confirmer($commandId, $userId);
 $commandModel->annuler($commandId, $userId);
@@ -107,6 +165,55 @@ $history = $commandModel->obtenirHistoriqueStatuts($commandId);
 verifier(count($history) === 3, 'La création et les deux changements de statut doivent être historisés.');
 verifier($history[1]['ancien_statut'] === 'en_attente' && $history[1]['nouveau_statut'] === 'confirmee', 'La confirmation doit être historisée.');
 verifier($history[2]['ancien_statut'] === 'confirmee' && $history[2]['nouveau_statut'] === 'annulee', 'L’annulation doit être historisée.');
+
+$activeDeleteBlocked = false;
+try {
+    $commandModel->supprimerDefinitivement($commandId, $userId);
+} catch (DomainException $error) {
+    $activeDeleteBlocked = true;
+}
+verifier($activeDeleteBlocked, 'La suppression définitive doit être réservée à la corbeille.');
+
+$commandModel->mettreEnCorbeille($commandId, $userId);
+verifier($commandModel->obtenirParId($commandId)['supprimee_le'] !== null, 'Une commande mise en corbeille doit rester identifiable.');
+$commandModel->supprimerDefinitivement($commandId, $userId);
+verifier($commandModel->obtenirParId($commandId) === null, 'Une suppression définitive doit retirer la commande.');
+verifier(
+    (int) $connection->query(
+        'SELECT COUNT(*) FROM audit_log
+        WHERE action = \'commande.deleted_permanently\' AND entity_id = ' . $commandId
+    )->fetchColumn() === 1,
+    'La suppression définitive doit être conservée dans le journal d’audit.'
+);
+
+$connection->exec("INSERT INTO trajets (ligne_id, vehicule_id, chauffeur_id, date_depart) VALUES (1, 1, 1, '2000-01-01 10:00:00')");
+$connection->exec("INSERT INTO commandes (acheteur_id, trajet_id, statut) VALUES (1, 2, 'en_attente')");
+$connection->exec("INSERT INTO reservations (commande_id, trajet_id, passager_id, numero_place, statut) VALUES (2, 2, 1, 1, 'en_attente')");
+verifier(
+    $dashboard->obtenirAlertes()['commandes_en_retard'] === 1
+        && $commandModel->compterTous(['filtre' => 'retard']) === 1,
+    'Les commandes en attente dont le départ est passé doivent apparaitre dans l’alerte et son filtre.'
+);
+
+$connection->exec("INSERT INTO commandes (acheteur_id, trajet_id, statut) VALUES (1, 1, 'en_attente')");
+$connection->exec("INSERT INTO reservations (commande_id, trajet_id, passager_id, numero_place, statut) VALUES (3, 1, 1, 2, 'en_attente')");
+$reservationId = (int) $connection->lastInsertId();
+$payment = $connection->prepare(
+    'INSERT INTO paiements (reservation_id, montant, mode_paiement, statut)
+    VALUES (:reservation_id, 1000, \'especes\', \'en_attente\')'
+);
+$payment->execute(['reservation_id' => $reservationId]);
+$commandModel->mettreEnCorbeille(3, $userId);
+$paymentDeletionBlocked = false;
+try {
+    $commandModel->supprimerDefinitivement(3, $userId);
+} catch (DomainException $error) {
+    $paymentDeletionBlocked = true;
+}
+verifier(
+    $paymentDeletionBlocked && $commandModel->obtenirParId(3) !== null,
+    'Une commande avec une trace de paiement doit rester protégée contre la suppression définitive.'
+);
 
 $outboxDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'taxi-brousse-security-test-' . bin2hex(random_bytes(6));
 putenv('TAXI_BROUSSE_STORAGE_PATH=' . $outboxDirectory);

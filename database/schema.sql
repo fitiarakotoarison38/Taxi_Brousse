@@ -68,6 +68,15 @@ CREATE TABLE IF NOT EXISTS users (
     pending_email TEXT COLLATE NOCASE
 );
 
+CREATE TABLE IF NOT EXISTS user_preferences (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    locale TEXT NOT NULL DEFAULT 'fr'
+        CHECK (locale IN ('fr', 'en')),
+    notifications_enabled INTEGER NOT NULL DEFAULT 1
+        CHECK (notifications_enabled IN (0, 1)),
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS account_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -129,6 +138,15 @@ CREATE TABLE IF NOT EXISTS paiements (
     statut TEXT NOT NULL DEFAULT 'en_attente'
         CHECK (statut IN ('en_attente', 'paye', 'echoue', 'rembourse')),
     date_paiement TEXT
+);
+
+CREATE TABLE IF NOT EXISTS form_idempotency (
+    idempotency_key TEXT PRIMARY KEY,
+    entity_type TEXT NOT NULL,
+    entity_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    request_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_trajets_date_depart ON trajets(date_depart);

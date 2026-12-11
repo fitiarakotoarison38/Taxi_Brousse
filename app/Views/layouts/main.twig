@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ locale|default('fr') }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -109,8 +109,26 @@
         }
         @media (max-width: 420px) { .indicateurs { grid-template-columns: 1fr; } .topbar-actions { gap: .5rem; } }
     </style>
+    <style>
+        #offline-banner {
+            background: #fff3cd;
+            border-bottom: 1px solid #d6a500;
+            color: #664d03;
+            left: 0;
+            padding: .75rem 1rem;
+            position: sticky;
+            right: 0;
+            text-align: center;
+            top: 0;
+            z-index: 1000;
+        }
+    </style>
 </head>
 <body>
+    <div id="offline-banner" role="status" aria-live="polite" hidden>
+        <span id="offline-message">⚠ Vous êtes hors ligne. Vos saisies sont conservées.</span>
+        <button id="retry-network" type="button">Réessayer</button>
+    </div>
     <div class="app-shell">
         <aside class="sidebar">
             <a class="brand" href="/">
@@ -119,12 +137,12 @@
             </a>
             <p class="sidebar-label">Gestion des départs</p>
             <nav aria-label="Navigation principale">
-                <a class="{% if currentPath == '/' %}active{% endif %}" href="/">▦&nbsp; Tableau de bord</a>
-                <a class="{% if currentPath starts with '/lignes' %}active{% endif %}" href="/lignes">⇄&nbsp; Lignes</a>
-                <a class="{% if currentPath starts with '/trajets' %}active{% endif %}" href="/trajets">▣&nbsp; Trajets</a>
-                <a class="{% if currentPath starts with '/commandes' %}active{% endif %}" href="/commandes">▤&nbsp; Commandes</a>
-                <a class="{% if currentPath starts with '/clients' %}active{% endif %}" href="/clients">♙&nbsp; Clients</a>
-                <a class="{% if currentPath starts with '/passagers' %}active{% endif %}" href="/passagers">♧&nbsp; Passagers</a>
+                <a class="{% if currentPath == '/' %}active{% endif %}" href="/">▦&nbsp; {% if locale == 'en' %}Dashboard{% else %}Tableau de bord{% endif %}</a>
+                <a class="{% if currentPath starts with '/lignes' %}active{% endif %}" href="/lignes">⇄&nbsp; {% if locale == 'en' %}Routes{% else %}Lignes{% endif %}</a>
+                <a class="{% if currentPath starts with '/trajets' %}active{% endif %}" href="/trajets">▣&nbsp; {% if locale == 'en' %}Trips{% else %}Trajets{% endif %}</a>
+                <a class="{% if currentPath starts with '/commandes' %}active{% endif %}" href="/commandes">▤&nbsp; {% if locale == 'en' %}Bookings{% else %}Commandes{% endif %}</a>
+                <a class="{% if currentPath starts with '/clients' %}active{% endif %}" href="/clients">♙&nbsp; {% if locale == 'en' %}Customers{% else %}Clients{% endif %}</a>
+                <a class="{% if currentPath starts with '/passagers' %}active{% endif %}" href="/passagers">♧&nbsp; {% if locale == 'en' %}Passengers{% else %}Passagers{% endif %}</a>
                 {% if currentUser and currentUser.role == 'administrateur' %}
                     <a class="{% if currentPath starts with '/administration' %}active{% endif %}" href="/administration">⚙&nbsp; Administration</a>
                     <a class="{% if currentPath starts with '/admin/journal' %}active{% endif %}" href="/admin/journal">▤&nbsp; Journal d’audit</a>
@@ -167,9 +185,145 @@
         </div>
     </div>
     <script>
+        const offlineBanner = document.getElementById('offline-banner');
+        let lastPostForm = null;
+
+        function afficherEtatConnexion() {
+            if (!navigator.onLine) {
+                offlineBanner.hidden = false;
+                document.body.classList.add('hors-ligne');
+            } else {
+                offlineBanner.hidden = true;
+                document.body.classList.remove('hors-ligne');
+            }
+        }
+
+        window.addEventListener('offline', afficherEtatConnexion);
+        window.addEventListener('online', afficherEtatConnexion);
+        afficherEtatConnexion();
+
+        document.getElementById('retry-network').addEventListener('click', () => {
+            if (!navigator.onLine) {
+                offlineBanner.hidden = false;
+                return;
+            }
+            if (lastPostForm) {
+                lastPostForm.requestSubmit();
+            } else {
+                window.location.reload();
+            }
+        });
+
+        const commandForm = document.querySelector('form[action="/commandes/nouveau"]');
+        const commandDraftKey = 'taxi-brousse:commande:nouveau';
+        const commandRequestKey = 'taxi-brousse:commande:nouveau:idempotency';
+
+        if (commandForm) {
+            try {
+                const savedDraft = JSON.parse(sessionStorage.getItem(commandDraftKey) || '{}');
+                for (const [name, values] of Object.entries(savedDraft)) {
+                    const controls = Array.from(commandForm.elements).filter((control) => control.name === name);
+                    controls.forEach((control, index) => {
+                        if (control instanceof HTMLInputElement && ['checkbox', 'radio'].includes(control.type)) {
+                            control.checked = values.includes(control.value);
+                        } else if (values[index] !== undefined) {
+                            control.value = values[index];
+                        }
+                    });
+                }
+                const keyInput = commandForm.querySelector('input[name="idempotency_key"]');
+                if (keyInput) {
+                    keyInput.value = sessionStorage.getItem(commandRequestKey) || keyInput.value;
+                }
+            } catch (error) {
+                console.error('Impossible de restaurer le brouillon de commande.', error);
+            }
+
+            const saveCommandDraft = () => {
+                const draft = {};
+                for (const control of Array.from(commandForm.elements)) {
+                    if (!control.name || control.name === '_jeton_csrf' || control.name === 'idempotency_key') {
+                        continue;
+                    }
+                    if (control instanceof HTMLInputElement && ['checkbox', 'radio'].includes(control.type)) {
+                        if (control.checked) {
+                            (draft[control.name] ||= []).push(control.value);
+                        }
+                    } else if (control instanceof HTMLSelectElement && control.multiple) {
+                        draft[control.name] = Array.from(control.selectedOptions, option => option.value);
+                    } else {
+                        (draft[control.name] ||= []).push(control.value);
+                    }
+                }
+                sessionStorage.setItem(commandDraftKey, JSON.stringify(draft));
+            };
+            commandForm.addEventListener('input', saveCommandDraft);
+            commandForm.addEventListener('change', saveCommandDraft);
+        }
+
         document.addEventListener('submit', (event) => {
             const form = event.target;
             if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post') {
+                return;
+            }
+            lastPostForm = form;
+            if (!navigator.onLine) {
+                event.preventDefault();
+                afficherEtatConnexion();
+                return;
+            }
+            const idempotencyField = form.querySelector('input[name="idempotency_key"]');
+            if (idempotencyField && idempotencyField.value === '') {
+                idempotencyField.value = (typeof crypto.randomUUID === 'function')
+                    ? crypto.randomUUID()
+                    : Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('')
+                        .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+                sessionStorage.setItem(commandRequestKey, idempotencyField.value);
+            }
+            if (form === commandForm) {
+                event.preventDefault();
+                if (form.dataset.submitting === 'true') {
+                    return;
+                }
+                saveCommandDraft();
+                form.dataset.submitting = 'true';
+                const submitButton = form.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+                if (submitButton) {
+                    submitButton.disabled = true;
+                }
+                fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    credentials: 'same-origin',
+                    redirect: 'follow',
+                }).then(async (response) => {
+                    const responseText = await response.text();
+                    if (response.status === 422) {
+                        sessionStorage.removeItem(commandDraftKey);
+                        sessionStorage.removeItem(commandRequestKey);
+                        document.open();
+                        document.write(responseText);
+                        document.close();
+                        return;
+                    }
+                    if (!response.ok) {
+                        throw new Error(`Le serveur a répondu avec le statut ${response.status}.`);
+                    }
+                    sessionStorage.removeItem(commandDraftKey);
+                    sessionStorage.removeItem(commandRequestKey);
+                    window.location.assign(response.url);
+                }).catch((error) => {
+                    console.error('Échec de l’envoi de la commande.', error);
+                    form.dataset.submitting = 'false';
+                    if (submitButton) {
+                        submitButton.disabled = false;
+                    }
+                    offlineBanner.hidden = false;
+                    document.getElementById('offline-message').textContent =
+                        error instanceof TypeError || !navigator.onLine
+                            ? '⚠ Vous êtes hors ligne. Vos saisies sont conservées.'
+                            : `⚠ ${error.message} Vos saisies sont conservées; vous pouvez réessayer.`;
+                });
                 return;
             }
             if (form.dataset.submitting === 'true') {

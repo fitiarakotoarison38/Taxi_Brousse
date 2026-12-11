@@ -108,4 +108,48 @@ class HomeModel
 
         return $requete->fetchAll();
     }
+
+    public function obtenirAlertes(int $seuilPlacesFaibles = 5): array
+    {
+        $maintenant = date('Y-m-d H:i:s');
+
+        $placesFaibles = $this->connexion->prepare(
+            'SELECT trajets.id,
+                trajets.date_depart,
+                vehicules.immatriculation,
+                vehicules.capacite,
+                COUNT(reservations.id) AS places_reservees,
+                (vehicules.capacite - COUNT(reservations.id)) AS places_restantes
+            FROM trajets
+            INNER JOIN vehicules ON vehicules.id = trajets.vehicule_id
+            LEFT JOIN reservations ON reservations.trajet_id = trajets.id
+                AND reservations.statut <> \'annulee\'
+            WHERE trajets.statut = \'planifie\'
+                AND trajets.date_depart >= :maintenant
+            GROUP BY trajets.id, trajets.date_depart, vehicules.immatriculation,
+                vehicules.capacite
+            HAVING (vehicules.capacite - COUNT(reservations.id)) <= :seuil
+            ORDER BY places_restantes, trajets.date_depart, trajets.id'
+        );
+        $placesFaibles->bindValue(':maintenant', $maintenant);
+        $placesFaibles->bindValue(':seuil', $seuilPlacesFaibles, PDO::PARAM_INT);
+        $placesFaibles->execute();
+
+        $commandesEnRetard = $this->connexion->prepare(
+            'SELECT COUNT(*) AS nombre
+            FROM commandes
+            INNER JOIN trajets ON trajets.id = commandes.trajet_id
+            WHERE commandes.statut = \'en_attente\'
+                AND commandes.supprimee_le IS NULL
+                AND trajets.date_depart < :maintenant'
+        );
+        $commandesEnRetard->execute(['maintenant' => $maintenant]);
+        $nombreRetard = (int) $commandesEnRetard->fetchColumn();
+
+        return [
+            'places_faibles' => $placesFaibles->fetchAll(),
+            'seuil_places_faibles' => $seuilPlacesFaibles,
+            'commandes_en_retard' => $nombreRetard,
+        ];
+    }
 }

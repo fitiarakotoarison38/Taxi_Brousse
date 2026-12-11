@@ -19,7 +19,7 @@ final class AccountTokenModel
 
         $connection = Database::getConnection();
         $emailHash = \App\Support\SecretKey::emailFingerprint($email);
-        $connection->exec('BEGIN IMMEDIATE');
+        $connection->beginTransaction();
         try {
             $connection->exec(
                 'DELETE FROM account_token_requests

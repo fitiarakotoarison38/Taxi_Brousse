@@ -193,10 +193,38 @@ class ModeleCommande
         ];
     }
 
-    public function creer(int $acheteurId, int $trajetId, array $places, int $userId): int
+    public function creer(int $acheteurId, int $trajetId, array $places, int $userId, ?string $idempotencyKey = null): int
     {
         $this->connexion->beginTransaction();
         try {
+            if ($idempotencyKey !== null && $idempotencyKey !== '') {
+                if (!preg_match('/\A[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\z/i', $idempotencyKey)) {
+                    throw new DomainException('La clé de soumission est invalide. Rechargez le formulaire.');
+                }
+                $requestHash = hash('sha256', json_encode(
+                    [$acheteurId, $trajetId, $places],
+                    JSON_THROW_ON_ERROR
+                ));
+                $existing = $this->connexion->prepare(
+                    'SELECT entity_id, request_hash FROM form_idempotency
+                    WHERE idempotency_key = :idempotency_key
+                        AND entity_type = \'commande\'
+                        AND user_id = :user_id'
+                );
+                $existing->execute([
+                    'idempotency_key' => $idempotencyKey,
+                    'user_id' => $userId,
+                ]);
+                $existingRow = $existing->fetch();
+                if ($existingRow !== false) {
+                    if (!hash_equals($existingRow['request_hash'], $requestHash)) {
+                        throw new DomainException('Cette clé de soumission a déjà été utilisée avec des données différentes.');
+                    }
+                    $this->connexion->commit();
+                    return (int) $existingRow['entity_id'];
+                }
+            }
+
             $trajet = $this->obtenirTrajetCommandable($trajetId);
             $this->validerAcheteur($acheteurId);
             $this->validerPlaces($trajetId, (int) $trajet['capacite'], $places);
@@ -213,6 +241,19 @@ class ModeleCommande
 
             $this->insererPlaces($commandeId, $trajetId, $places, 'en_attente');
             $this->enregistrerChangementStatut($commandeId, null, 'en_attente', $userId);
+            if ($idempotencyKey !== null && $idempotencyKey !== '') {
+                $statement = $this->connexion->prepare(
+                    'INSERT INTO form_idempotency
+                        (idempotency_key, entity_type, entity_id, user_id, request_hash)
+                    VALUES (:idempotency_key, \'commande\', :entity_id, :user_id, :request_hash)'
+                );
+                $statement->execute([
+                    'idempotency_key' => $idempotencyKey,
+                    'entity_id' => $commandeId,
+                    'user_id' => $userId,
+                    'request_hash' => $requestHash,
+                ]);
+            }
             $this->connexion->commit();
 
             return $commandeId;
@@ -483,6 +524,60 @@ class ModeleCommande
         }
     }
 
+    public function supprimerDefinitivement(int $id, int $userId): void
+    {
+        $this->connexion->beginTransaction();
+        try {
+            $requete = $this->connexion->prepare(
+                'SELECT id, supprimee_le FROM commandes WHERE id = :id'
+            );
+            $requete->execute(['id' => $id]);
+            $commande = $requete->fetch();
+            if ($commande === false) {
+                throw new DomainException('La commande demandée n’existe pas.');
+            }
+            if ($commande['supprimee_le'] === null) {
+                throw new DomainException('Seules les commandes de la corbeille peuvent être supprimées définitivement.');
+            }
+            $this->verifierAbsencePaiement($id);
+            $paiements = $this->connexion->prepare(
+                'SELECT 1
+                FROM paiements
+                INNER JOIN reservations ON reservations.id = paiements.reservation_id
+                WHERE reservations.commande_id = :commande_id
+                LIMIT 1'
+            );
+            $paiements->execute(['commande_id' => $id]);
+            if ($paiements->fetchColumn() !== false) {
+                throw new DomainException(
+                    'Cette commande possède des paiements associés et ne peut pas être supprimée définitivement.'
+                );
+            }
+
+            $this->connexion->prepare(
+                'DELETE FROM command_status_history WHERE commande_id = :id'
+            )->execute(['id' => $id]);
+            $this->connexion->prepare(
+                'DELETE FROM reservations WHERE commande_id = :id'
+            )->execute(['id' => $id]);
+            $this->connexion->prepare(
+                'DELETE FROM commandes WHERE id = :id'
+            )->execute(['id' => $id]);
+
+            AuditLogModel::enregistrer(
+                $userId,
+                'commande.deleted_permanently',
+                'commande',
+                $id
+            );
+            $this->connexion->commit();
+        } finally {
+            if ($this->connexion->inTransaction()) {
+                $this->connexion->rollBack();
+            }
+        }
+    }
+
     private function obtenirTrajetCommandable(int $trajetId): array
     {
         $requete = $this->connexion->prepare(
@@ -712,6 +807,12 @@ class ModeleCommande
         if (in_array($filtre, ['en_attente', 'confirmee', 'annulee'], true)) {
             $conditions[] = 'commandes.statut = :statut';
             $parametres[':statut'] = $filtre;
+        }
+        if ($filtre === 'retard') {
+            $conditions[] = 'commandes.statut = \'en_attente\'';
+            $conditions[] = 'commandes.supprimee_le IS NULL';
+            $conditions[] = 'trajets.date_depart < :maintenant_retard';
+            $parametres[':maintenant_retard'] = date('Y-m-d H:i:s');
         }
 
         return [$conditions === [] ? '1 = 1' : implode(' AND ', $conditions), $parametres];

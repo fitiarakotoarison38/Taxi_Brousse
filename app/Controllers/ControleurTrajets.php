@@ -24,7 +24,7 @@ class ControleurTrajets
         $options = OptionsListe::normaliser(
             \Flight::request()->query->getData(),
             ['date', 'depart', 'arrivee', 'vehicule', 'statut'],
-            ['planifie', 'en_cours', 'termine', 'annule'],
+            ['planifie', 'en_cours', 'termine', 'annule', 'places_faibles'],
             'date'
         );
         $pagination = OptionsListe::creerPagination(

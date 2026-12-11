@@ -8,6 +8,15 @@ Squelette MVC minimal avec Flight PHP 3, Composer et des vues PHP.
 composer install
 ```
 
+## Tests
+
+Les contrôles automatisés principaux se lancent depuis la racine :
+
+```sh
+php tests/database_migration.php
+php tests/security_flows.php
+```
+
 Au premier démarrage, l’application crée automatiquement la base SQLite
 `database/taxi_brousse.sqlite` à partir de `database/schema.sql`.
 
@@ -125,6 +134,40 @@ corbeille et de les restaurer. La mise en corbeille libère les places et
 conserve les états précédents; la restauration réactive les places seulement
 si elles sont toujours disponibles. Une commande avec un paiement effectué ne
 peut pas être modifiée, annulée, mise à la corbeille ou restaurée.
+La corbeille permet aussi à un administrateur de supprimer définitivement une
+commande sans paiement effectué. Les réservations et l’historique liés sont
+alors supprimés dans la même transaction et l’action est inscrite au journal.
+
+## Niveau 3 — confort et robustesse
+
+Le tableau de bord affiche les alertes calculées côté SQLite : trajets dont il
+reste cinq places ou moins et commandes en attente dont le départ est déjà passé.
+Chaque alerte contient une icône, du texte et un lien vers la liste filtrée.
+
+Le profil permet d’enregistrer une préférence de langue (`fr` ou `en`) et
+l’activation des notifications. Ces préférences sont conservées dans la table
+`user_preferences` et retrouvées au rendu après reconnexion. La langue anglaise
+traduit les libellés principaux de navigation et du tableau de bord; le reste
+des pages demeure en français. La préférence de notification affiche ou masque
+les alertes du tableau de bord; aucune notification externe n’est envoyée.
+
+Lors de la création d’une commande, une bannière informe l’utilisateur de la
+perte de réseau, conserve le brouillon en session navigateur et propose un
+bouton Réessayer. La soumission utilise une clé d’idempotence stockée côté
+serveur afin qu’une répétition identique ne crée pas une seconde commande.
+Les autres formulaires ne bénéficient pas encore d’une reprise automatique
+après un échec réseau.
+
+## Fonctions restant à valider ou compléter
+
+- Tester manuellement sur un navigateur la création de commande hors ligne,
+  la conservation du brouillon et le nouvel essai après reconnexion.
+- Vérifier sur deux navigateurs que la langue enregistrée est bien retrouvée.
+- Tester visuellement les écrans sur téléphone et ordinateur.
+- Vérifier les droits de toutes les routes métier et les comptes de démonstration
+  avant toute présentation ou déploiement.
+- Traduire le contenu des pages au-delà des principaux libellés de navigation.
+- Relier la préférence de notifications à un vrai mécanisme de notification.
 
 ## Recherche et navigation des listes
 

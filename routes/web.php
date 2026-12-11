@@ -30,6 +30,7 @@ Flight::route('POST /administration/utilisateurs/@id/role', [AdminController::cl
 Flight::route('GET /admin/journal', [AdminController::class, 'journal']);
 Flight::route('GET /profil', [ProfileController::class, 'show']);
 Flight::route('POST /profil', [ProfileController::class, 'update']);
+Flight::route('POST /profil/preferences', [ProfileController::class, 'updatePreferences']);
 Flight::route('POST /profil/mot-de-passe', [ProfileController::class, 'changePassword']);
 
 Flight::route('GET /lignes', [ControleurLignes::class, 'liste']);
@@ -57,6 +58,7 @@ Flight::route('POST /commandes/@id/confirmer', [ControleurCommandes::class, 'con
 Flight::route('POST /commandes/@id/annuler', [ControleurCommandes::class, 'annuler']);
 Flight::route('POST /commandes/@id/corbeille', [ControleurCommandes::class, 'mettreEnCorbeille']);
 Flight::route('POST /commandes/@id/restaurer', [ControleurCommandes::class, 'restaurer']);
+Flight::route('POST /commandes/@id/supprimer-definitivement', [ControleurCommandes::class, 'supprimerDefinitivement']);
 Flight::route('GET /commandes/@id', [ControleurCommandes::class, 'detail']);
 Flight::route('GET /clients', [ControleurClients::class, 'liste']);
 Flight::route('GET /clients/nouveau', [ControleurClients::class, 'nouveau']);

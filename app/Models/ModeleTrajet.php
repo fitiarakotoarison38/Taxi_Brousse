@@ -229,6 +229,17 @@ class ModeleTrajet
             $conditions[] = 'trajets.statut = :statut';
             $parametres[':statut'] = $filtre;
         }
+        if ($filtre === 'places_faibles') {
+            $conditions[] = '(
+                vehicules.capacite - (
+                    SELECT COUNT(*)
+                    FROM reservations
+                    WHERE reservations.trajet_id = trajets.id
+                        AND reservations.statut <> \'annulee\'
+                )
+            ) <= 5';
+            $conditions[] = 'trajets.statut = \'planifie\'';
+        }
 
         return [$conditions === [] ? '1 = 1' : implode(' AND ', $conditions), $parametres];
     }

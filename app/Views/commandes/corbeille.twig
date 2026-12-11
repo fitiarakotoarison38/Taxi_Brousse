@@ -77,6 +77,13 @@
                                     <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
                                     <button class="button" type="submit">Restaurer</button>
                                 </form>
+                                {% if currentUser and currentUser.role == 'administrateur' %}
+                                    <form action="/commandes/{{ commande.id }}/supprimer-definitivement" method="post"
+                                        onsubmit="return confirm('Supprimer définitivement cette commande ? Cette action est irréversible.');">
+                                        <input type="hidden" name="_jeton_csrf" value="{{ jeton_csrf }}">
+                                        <button class="button button-danger" type="submit">Supprimer définitivement</button>
+                                    </form>
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}

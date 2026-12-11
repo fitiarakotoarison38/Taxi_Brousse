@@ -27,11 +27,17 @@ $twig = new \Twig\Environment(
 Flight::map('render', static function (string $template, array $data = []) use ($twig): void {
     $flash = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
+    $preferences = ['locale' => 'fr', 'notifications_enabled' => 1];
+    if (isset($_SESSION['user']['id'])) {
+        $preferences = (new App\Models\UserPreferenceModel())->obtenir((int) $_SESSION['user']['id']);
+    }
     echo $twig->render($template, array_merge([
         'currentUser' => $_SESSION['user'] ?? null,
         'flash' => $flash,
         'csrfToken' => $_SESSION['csrf_token'],
         'currentPath' => parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/',
+        'locale' => $preferences['locale'],
+        'notificationsEnabled' => $preferences['notifications_enabled'],
     ], $data));
 });
 

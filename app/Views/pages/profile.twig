@@ -19,6 +19,24 @@
 </section>
 
 <section class="card narrow">
+    <h2>Préférences</h2>
+    <form method="post" action="/profil/preferences">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <label for="locale">Langue</label>
+        <select id="locale" name="locale">
+            <option value="fr" {% if preferences.locale == 'fr' %}selected{% endif %}>Français</option>
+            <option value="en" {% if preferences.locale == 'en' %}selected{% endif %}>English</option>
+        </select>
+        <label>
+            <input type="checkbox" name="notifications_enabled"
+                value="1" {% if preferences.notifications_enabled %}checked{% endif %}>
+            Activer les notifications
+        </label>
+        <button type="submit">Enregistrer les préférences</button>
+    </form>
+</section>
+
+<section class="card narrow">
     <h2>Changer le mot de passe</h2>
     <form method="post" action="/profil/mot-de-passe">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
