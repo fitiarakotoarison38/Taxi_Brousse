@@ -1,0 +1,9 @@
+{% extends "layouts/main.twig" %}
+{% block content %}
+<h1>Administration des comptes</h1>
+<p>Cette page est accessible uniquement au rôle administrateur.</p>
+<table>
+    <thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Créé le</th></tr></thead>
+    <tbody>{% for user in users %}<tr><td>{{ user.nom }}</td><td>{{ user.email }}</td><td>{{ user.role }}</td><td>{{ user.created_at }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

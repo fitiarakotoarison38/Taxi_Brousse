@@ -54,6 +54,18 @@ CREATE TABLE IF NOT EXISTS commandes (
             OR statut_avant_corbeille IN ('en_attente', 'confirmee', 'annulee'))
 );
 
+-- Comptes du personnel. Le rôle est contrôlé par le serveur : il ne provient
+-- jamais d'un formulaire d'inscription ou de profil.
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'utilisateur'
+        CHECK (role IN ('utilisateur', 'gestionnaire', 'administrateur')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS reservations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     commande_id INTEGER REFERENCES commandes(id) ON DELETE RESTRICT,
@@ -88,3 +100,7 @@ CREATE INDEX IF NOT EXISTS idx_paiements_reservation_id ON paiements(reservation
 CREATE UNIQUE INDEX IF NOT EXISTS idx_reservations_place_active
     ON reservations(trajet_id, numero_place)
     WHERE statut <> 'annulee';
+
+-- Compte de démonstration : admin@taxibrousse.test / Admin123!
+INSERT OR IGNORE INTO users (id, nom, email, password_hash, role) VALUES
+    (1, 'Administrateur', 'admin@taxibrousse.test', '$2y$10$eV5lGIfDEMXnEqDhGInRT.9AsDVpeC1WZUmRo8XyzASwcwCdgQYau', 'administrateur');

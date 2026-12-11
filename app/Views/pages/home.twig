@@ -3,6 +3,7 @@
 {% block title %}Tableau de bord — Taxi Brousse{% endblock %}
 
 {% block content %}
+    {% if currentUser %}
     <h1>Tableau de bord</h1>
 
     <section aria-labelledby="titre-indicateurs">
@@ -79,4 +80,11 @@
     </section>
 
     <p><a class="button" href="/commandes">Gérer les commandes</a></p>
+    {% else %}
+    <section class="card">
+        <h1>Gestion Taxi Brousse</h1>
+        <p>Gérez les passagers et les réservations de votre agence depuis une interface simple et sécurisée.</p>
+        <a class="button" href="/connexion">Se connecter</a>
+    </section>
+    {% endif %}
 {% endblock %}

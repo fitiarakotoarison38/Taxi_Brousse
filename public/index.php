@@ -10,6 +10,9 @@ if (session_status() === PHP_SESSION_NONE) {
     ]);
     session_start();
 }
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
 App\Database\Database::getConnection();
 
@@ -22,7 +25,13 @@ $twig = new \Twig\Environment(
 );
 
 Flight::map('render', static function (string $template, array $data = []) use ($twig): void {
-    echo $twig->render($template, $data);
+    $flash = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+    echo $twig->render($template, array_merge([
+        'currentUser' => $_SESSION['user'] ?? null,
+        'flash' => $flash,
+        'csrfToken' => $_SESSION['csrf_token'],
+    ], $data));
 });
 
 require dirname(__DIR__) . '/routes/web.php';

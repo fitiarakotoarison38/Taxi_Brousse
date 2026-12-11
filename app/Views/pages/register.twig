@@ -1,0 +1,17 @@
+{% extends "layouts/main.twig" %}
+{% block content %}
+<section class="card narrow">
+    <h1>Inscription du personnel</h1>
+    <p>Les nouveaux comptes reçoivent le rôle « utilisateur ». Seul un administrateur peut attribuer les rôles supérieurs.</p>
+    <form method="post" action="/inscription">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <label for="nom">Nom</label>
+        <input id="nom" name="nom" autocomplete="name" required>
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+        <label for="mot_de_passe">Mot de passe (8 caractères minimum)</label>
+        <input id="mot_de_passe" name="mot_de_passe" type="password" minlength="8" autocomplete="new-password" required>
+        <button type="submit">Créer mon compte</button>
+    </form>
+</section>
+{% endblock %}

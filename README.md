@@ -19,6 +19,30 @@ composer start
 
 Ouvrez ensuite http://127.0.0.1:8000. Le serveur de développement sert le dossier `public/`.
 
+Si le port 8000 est déjà occupé, arrêtez l'ancien serveur PHP avec :
+
+```sh
+lsof -i :8000
+kill NUMERO_DU_PID
+```
+
+## Comptes et droits
+
+L'inscription crée exclusivement un compte `utilisateur`. Le rôle est défini
+côté serveur et ne peut pas être envoyé dans le formulaire, ce qui évite qu'un
+visiteur se donne des privilèges. Les mots de passe sont stockés avec
+`password_hash()` et vérifiés avec `password_verify()`.
+
+Un compte administrateur de démonstration est créé automatiquement :
+
+- e-mail : `admin@taxibrousse.test`
+- mot de passe : `Admin123!`
+
+La page `/passagers` est réservée aux personnes connectées et `/administration`
+est réservée à l'administrateur. En tant que projet en cours, les actions de
+création/modification/suppression et les droits spécifiques du gestionnaire
+seront ajoutés à l'étape suivante.
+
 ## Structure
 
 - `public/` : point d'entrée HTTP et configuration des réécritures
@@ -28,6 +52,8 @@ Ouvrez ensuite http://127.0.0.1:8000. Le serveur de développement sert le dossi
 - `app/Views/` : vues Twig et layouts
 - `app/Database/` : connexion SQLite
 - `database/schema.sql` : tables SQLite `gares`, `lignes`, `vehicules`, `chauffeurs`, `trajets`, `passagers`, `commandes`, `reservations` et `paiements`
+- `docs/maquettes/` : maquettes SVG des écrans principaux
+- `docs/maquettes.md` : charte graphique et maquettes textuelles
 
 ## Tableau de bord
 
@@ -81,5 +107,12 @@ Ouvrez http://127.0.0.1:8000/clients pour ajouter, consulter, modifier ou suppri
 des clients. Cette première version utilise la table SQLite `passagers` pour les
 clients du taxi-brousse. Un client lié à une réservation ne peut pas être supprimé.
 
-Les contrôles d’authentification et de rôle ne sont pas encore implémentés.
-N’exposez pas ces opérations sur un réseau avant d’avoir ajouté ces protections.
+L’inscription, la connexion et la déconnexion sont disponibles. La liste
+`/passagers` est réservée aux comptes connectés et `/administration` au rôle
+administrateur. Les autres pages de gestion historiques (lignes, trajets,
+commandes et clients) ne sont pas encore protégées par rôle. Ne déployez pas
+l’application sur un réseau avant d’avoir protégé toutes les routes et actions.
+
+Le compte administrateur de démonstration (`admin@taxibrousse.test` /
+`Admin123!`) est réservé au développement; remplacez ou désactivez-le avant
+tout déploiement.
